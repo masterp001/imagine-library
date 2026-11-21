@@ -164,6 +164,22 @@
           <span class="text-xs" style:font-weight={on ? 600 : 500}>{l}</span>
         </button>
       {/each}
+      {#if offline.canLogin}
+        <!-- Desktop rail: Grok sign-in status, always visible. -->
+        <button
+          type="button"
+          onclick={() => (offline.grokIn ? app.tab('offline') : offline.grokLogin())}
+          class="mt-auto mb-6 hidden flex-col items-center gap-1 border-0 bg-transparent text-on-variant lg:flex"
+          aria-label={offline.grokIn ? 'Signed in to Grok' : 'Sign in to Grok'}
+          title={offline.grokIn ? 'Signed in to Grok – open account settings' : 'Sign in to Grok'}
+        >
+          <span class="state-layer relative flex h-8 w-16 items-center justify-center rounded-2xl" style:background={offline.grokIn ? 'transparent' : 'var(--color-primary)'} style:color={offline.grokIn ? undefined : 'var(--color-on-primary)'}>
+            <Icon name="account_circle" size={24} />
+            {#if offline.grokIn}<span class="absolute top-0.5 right-4 h-2.5 w-2.5 rounded-full border-2 border-surface-1 bg-ok"></span>{/if}
+          </span>
+          <span class="text-xs font-medium">{offline.grokIn ? 'Grok' : 'Sign in'}</span>
+        </button>
+      {/if}
     </nav>
   {/if}
 

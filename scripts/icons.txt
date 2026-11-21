@@ -58,3 +58,4 @@ upload
 schedule
 forum
 account_tree
+account_circle

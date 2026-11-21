@@ -60,6 +60,7 @@ export const ICONS = {
   schedule: 0xe192,
   forum: 0xe0bf,
   account_tree: 0xe97a,
+  account_circle: 0xe853,
 } as const;
 
 export type IconName = keyof typeof ICONS;

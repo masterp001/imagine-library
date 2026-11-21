@@ -27,3 +27,8 @@ jobs:
           path: |
             release/*.exe
           if-no-files-found: error
+      # Launch the packaged app and check the bridge + Grok sign-in UI.
+      - name: Smoke test packaged app
+        run: |
+          npm i --no-save playwright-core@1
+          node scripts/smoke-desktop.cjs
