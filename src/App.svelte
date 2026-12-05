@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
   import { onMount } from 'svelte';
   import { app } from './lib/app.svelte';
   import Icon from './lib/components/Icon.svelte';
@@ -25,11 +24,7 @@
     sync.autoStart();
   });
 
-  // Persist any change: track cheaply, save later (debounced, idle).
-  $effect(() => {
-    app.track();
-    untrack(() => app.scheduleSave());
-  });
+
 
   const TABS: [Screen, string, IconName][] = [
     ['library', 'Library', 'photo_library'],
@@ -222,9 +217,12 @@
   <div class="flex min-h-0 flex-1 flex-col {narrow ? 'lg:mx-auto lg:w-full lg:max-w-[780px]' : ''}" inert={app.screen === 'detail'} aria-hidden={app.screen === 'detail'}>
   {#if !app.ready}
     <div class="flex flex-1 items-center justify-center text-outline">Loading…</div>
-  {:else if base === 'library'}
-    <Library />
-  {:else if base === 'search'}
+  {:else}
+    <!-- The library stays mounted across tabs: rebuilding ~14k items' groups and the tiles on every
+         tab switch was the slowest thing on phones. Hidden, it costs nothing to paint. -->
+    <div class="min-h-0 flex-1 flex-col {base === 'library' ? 'flex' : 'hidden'}"><Library /></div>
+  {/if}
+  {#if app.ready && base === 'search'}
     <Search />
   {:else if base === 'collections'}
     <Collections />

@@ -14,18 +14,12 @@
   const inputIds = $derived(it ? inputsOf(it) : []);
   const madeFrom = $derived(inputIds.map((id) => app.byId.get(id)).filter((x): x is Item => !!x));
   const usedIn = $derived(it ? (app.usedBy.get(it.id) ?? []) : []);
-  const sameRequest = $derived(it?.response ? app.items.filter((x) => x.response === it.response && x.id !== it.id) : []);
+  const sameRequest = $derived(it?.response ? (app.byResponse.get(it.response) ?? []).filter((x) => x.id !== it.id) : []);
   const sessionKey = $derived(it ? app.index.session.get(it.id) : undefined);
   const chainKey = $derived(it ? app.index.chain.get(it.id) : undefined);
-  const countOf = (m: Map<string, string>, key: string | undefined) => {
-    if (!key) return 0;
-    let n = 0;
-    for (const v of m.values()) if (v === key) n++;
-    return n;
-  };
-  const sessionCount = $derived(countOf(app.index.session, sessionKey));
-  const chainCount = $derived(countOf(app.index.chain, chainKey));
-  const convCount = $derived(it?.conv ? app.visible.filter((x) => x.conv === it.conv).length : 0);
+  const sessionCount = $derived(sessionKey ? (app.index.sessionSize.get(sessionKey) ?? 0) : 0);
+  const chainCount = $derived(chainKey ? (app.index.chainSize.get(chainKey) ?? 0) : 0);
+  const convCount = $derived(it?.conv ? (app.convSize.get(it.conv) ?? 0) : 0);
   const gen = $derived(genLabel(it?.gen));
   const promptInfo = $derived(it ? app.promptOf(it) : { text: '', from: null });
 

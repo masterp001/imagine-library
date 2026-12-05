@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app } from '../app.svelte';
+  import { app, type Lite } from '../app.svelte';
   import Chip from '../components/Chip.svelte';
   import Icon from '../components/Icon.svelte';
   import IconButton from '../components/IconButton.svelte';
@@ -12,40 +12,58 @@
 
   // ---- filters: favorites / not in a collection → source (generated / uploads) → image / video ----
   const hideCollected = $derived(!!app.settings.hideCollected);
-  const base = $derived(app.visible.filter((i) => (!app.favOnly || i.fav) && (!hideCollected || !i.colls.length)));
-  const bySource = $derived(app.source === 'all' ? base : base.filter((i) => sourceOf(i) === app.source));
-  const filtered = $derived(app.kind === 'all' ? bySource : bySource.filter((i) => i.kind === app.kind));
-  const collected = $derived(app.visible.reduce((n, i) => n + (i.colls.length ? 1 : 0), 0));
+  // Item fields are read inside app.scan(): one dependency instead of ~14k per field.
+  // Filtering and grouping run on app.lite (plain copies); i.ref is the live item.
+  const base = $derived.by(() => {
+    const vis = app.lite, fav = app.favOnly, hc = hideCollected;
+    return fav || hc ? app.scan(() => vis.filter((i) => (!fav || i.ref.fav) && (!hc || !i.ref.colls.length)), ...(fav ? (['fav'] as const) : []), ...(hc ? (['coll'] as const) : [])) : vis;
+  });
+  const bySource = $derived.by(() => {
+    const src = app.source, b = base;
+    return src === 'all' ? b : b.filter((i) => sourceOf(i) === src);
+  });
+  const filtered = $derived.by(() => {
+    const k = app.kind, b = bySource;
+    return k === 'all' ? b : b.filter((i) => i.kind === k);
+  });
+  const collected = $derived.by(() => {
+    const vis = app.visible;
+    return app.scan(() => vis.reduce((n, i) => n + (i.colls.length ? 1 : 0), 0), 'coll');
+  });
 
   const sourceCounts = $derived.by(() => {
+    const b = base;
     let up = 0;
-    for (const i of base) if (sourceOf(i) === 'upload') up++;
-    return { all: base.length, generated: base.length - up, upload: up };
+    for (const i of b) if (sourceOf(i) === 'upload') up++;
+    return { all: b.length, generated: b.length - up, upload: up };
   });
   const kinds = $derived.by(() => {
+    const b = bySource;
     let v = 0;
-    for (const i of bySource) if (i.kind === 'video') v++;
-    return { image: bySource.length - v, video: v };
+    for (const i of b) if (i.kind === 'video') v++;
+    return { image: b.length - v, video: v };
   });
 
   const totals = $derived.by(() => {
+    const vis = app.lite;
     let v = 0, up = 0;
-    for (const i of app.visible) {
+    for (const i of vis) {
       if (i.kind === 'video') v++;
       if (sourceOf(i) === 'upload') up++;
     }
-    return { all: app.visible.length, videos: v, images: app.visible.length - v, uploads: up };
+    return { all: vis.length, videos: v, images: vis.length - v, uploads: up };
   });
 
   // ---- view ----
   const view = $derived<View>(app.settings.view ?? 'date');
   const newest = $derived(app.settings.newestFirst ?? true);
-  const allGroups = $derived(buildGroups(filtered, view, newest, app.visible));
+  const allGroups = $derived(buildGroups(filtered, view, newest, app.lite));
   const hasConv = $derived(filtered.some((i) => i.conv));
   const inChains = $derived(allGroups.reduce((s, g) => s + (view === 'chain' ? g.items.length : 0), 0));
 
   // Render progressively so large libraries stay smooth on a phone.
-  const STEP = 150;
+  // Rendered in steps: a phone shows ~15 tiles at a time, more only costs taps.
+  const STEP = 60;
   // Coming back to the library (e.g. from another tab) restores where you were.
   const filterKey = $derived([view, newest, app.source, app.kind, app.favOnly, hideCollected].join('|'));
   const restore = untrack(() => (app.libScroll.key === filterKey && app.libScroll.limit > 0 ? { ...app.libScroll } : null));
@@ -99,7 +117,7 @@
     let shown = 0;
     for (const g of allGroups) {
       if (shown >= limit) break;
-      const take = g.items.slice(0, Math.max(0, limit - shown));
+      const take = (g.items.slice(0, Math.max(0, limit - shown)) as Lite[]).map((l) => l.ref);
       shown += take.length;
       out.push({ key: g.key, title: g.title, sub: g.sub, items: take, total: g.items.length });
     }
@@ -117,7 +135,14 @@
     if (!sentinel) return;
     const io = new IntersectionObserver(
       (e) => {
-        if (e[0].isIntersecting && limit < shownTotal) limit += STEP;
+        if (!e[0].isIntersecting || limit >= shownTotal) return;
+        limit += STEP;
+        // Still in view after rendering more? Observe again so it fires once more.
+        requestAnimationFrame(() => {
+          if (!sentinel) return;
+          io.unobserve(sentinel);
+          io.observe(sentinel);
+        });
       },
       { rootMargin: '800px' }
     );

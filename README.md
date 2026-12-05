@@ -88,9 +88,21 @@ conversation ids, inputs or upload flags; those come from **live sync**, which r
 (the list behind grok.com/files) before the Imagine post list. Both passes run
 independently; incremental runs stop after two pages that bring nothing new.
 
-Performance: saving no longer snapshots the whole library on every change (tracking
-reads fields only; the copy + IndexedDB write runs debounced on idle and on
-pagehide/hidden). Favoriting in a 14k library: ~900 ms → ~40 ms.
+Performance (14k library):
+- Storage is split into 32 buckets (`il2:b:<n>`, bucket = hash(id) % 32) plus a small
+  `il2:meta` (collections, settings, history) and `il2:order`. One effect per bucket
+  watches only its items, so a favorite rewrites ~1/32 of the library instead of all of
+  it (main thread blocked ~830 ms → ~20 ms on desktop). v1 data is migrated on first start.
+- Filtering / grouping runs on `app.lite`, plain copies of the fields it needs, rebuilt
+  only when such a field changes (`app.rev.struct`); favorites / collections have their
+  own counters, so they don't regroup the library.
+- The library stays mounted across tabs; tiles render in steps of 60.
+- Offline file list: written 0.7 s after a change, at most every 3 s while downloading.
+
+Android back button / gesture: `MainActivity` asks the web app first (`window.ilBack`):
+it closes the detail view, sheets, selection or goes back a screen; on the start screen
+the first press shows "Press back again to close", the second one puts the app in the
+background.
 
 ## Live sync (Android + desktop)
 Import tab → **Live sync with Grok**. After signing in (Offline tab or the button on the

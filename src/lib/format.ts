@@ -1,8 +1,20 @@
+// Cached per hour: called for every item when grouping by day.
+const dayCache = new Map<number, number>();
 const startOfDay = (t: number) => {
-  const d = new Date(t);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
+  const h = Math.floor(t / 3_600_000);
+  let v = dayCache.get(h);
+  if (v === undefined) {
+    const d = new Date(t);
+    d.setHours(0, 0, 0, 0);
+    v = d.getTime();
+    if (dayCache.size > 50_000) dayCache.clear();
+    dayCache.set(h, v);
+  }
+  return v;
 };
+const fmtDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const fmtDayYear = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+const fmtTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 export function dayKey(t: number): number {
   return startOfDay(t);
@@ -14,11 +26,11 @@ export function dayLabel(t: number, now = Date.now()): string {
   if (diff === 1) return 'Yesterday';
   const d = new Date(t);
   const sameYear = d.getFullYear() === new Date(now).getFullYear();
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+  return (sameYear ? fmtDay : fmtDayYear).format(d);
 }
 
 export function timeLabel(t: number): string {
-  return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return fmtTime.format(t);
 }
 
 export function dateTime(t: number): string {

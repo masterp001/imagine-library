@@ -86,13 +86,31 @@ export function genLabel(g: string | null | undefined): string | null {
 }
 
 // ---------------- helpers ----------------
-const time = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const fmtTime = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const time = (ms: number) => fmtTime.format(ms);
 const span = (a: number, b: number) => {
   const m = Math.round((b - a) / 60_000);
   return m < 1 ? 'under a minute' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim();
 };
 const n = (x: number) => x.toLocaleString('en-US');
-const by = (newest: boolean) => (a: Item, b: Item) => (newest ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
+/**
+ * Sort by createdAt with each timestamp read once: a comparator that reads it from the
+ * (reactive) items on every comparison costs ~400k property reads for 14k items.
+ */
+export function sortByTime(items: Item[], newest: boolean): Item[] {
+  const n = items.length;
+  const keys = new Float64Array(n);
+  const idx = new Uint32Array(n);
+  for (let i = 0; i < n; i++) {
+    keys[i] = items[i].createdAt;
+    idx[i] = i;
+  }
+  idx.sort((a, b) => (newest ? keys[b] - keys[a] : keys[a] - keys[b]) || a - b);
+  const out: Item[] = new Array(n);
+  for (let i = 0; i < n; i++) out[i] = items[idx[i]];
+  return out;
+}
+
 const countLine = (items: Item[]) => {
   const v = items.filter((i) => i.kind === 'video').length, up = items.filter((i) => sourceOf(i) === 'upload').length;
   const parts = [`${n(items.length)} item${items.length === 1 ? '' : 's'}`];
@@ -104,7 +122,7 @@ const countLine = (items: Item[]) => {
 // ---------------- views ----------------
 function byDate(items: Item[], newest: boolean): Group[] {
   const out: Group[] = [];
-  for (const it of [...items].sort(by(newest))) {
+  for (const it of sortByTime(items, newest)) {
     const k = 'd:' + dayKey(it.createdAt);
     let g = out.at(-1);
     if (!g || g.key !== k) {
@@ -119,7 +137,7 @@ function byDate(items: Item[], newest: boolean): Group[] {
 
 /** Sessions: runs of activity separated by ≥ SESSION_GAP. Key = start time. */
 export function sessions(items: Item[]): Item[][] {
-  const asc = [...items].sort(by(false));
+  const asc = sortByTime(items, false);
   const out: Item[][] = [];
   for (const it of asc) {
     const cur = out.at(-1);
@@ -149,15 +167,15 @@ function byConversation(items: Item[], newest: boolean): Group[] {
     if (!it.conv) none.push(it);
     else (map.get(it.conv) ?? map.set(it.conv, []).get(it.conv)!).push(it);
   }
-  const groups: (Group & { at: number })[] = [...map].map(([id, list]) => {
-    list.sort(by(newest));
+  const groups: (Group & { at: number })[] = [...map].map(([id, unsorted]) => {
+    const list = sortByTime(unsorted, newest);
     const ts = list.map((i) => i.createdAt);
     const a = Math.min(...ts), b = Math.max(...ts);
     const title = list.find((i) => i.convTitle)?.convTitle ?? `Conversation ${id.slice(0, 8)}`;
     return { key: 'c:' + id, title, sub: `${countLine(list)} · ${dayLabel(a)}${dayKey(a) !== dayKey(b) ? ' – ' + dayLabel(b) : ''}`, items: list, at: newest ? b : a };
   });
   groups.sort((x, y) => (newest ? y.at - x.at : x.at - y.at));
-  if (none.length) groups.push({ key: 'c:none', title: 'Without conversation id', sub: `${countLine(none)} · not in Grok's asset data`, items: none.sort(by(newest)), at: 0 });
+  if (none.length) groups.push({ key: 'c:none', title: 'Without conversation id', sub: `${countLine(none)} · not in Grok's asset data`, items: sortByTime(none, newest), at: 0 });
   return groups;
 }
 
@@ -200,7 +218,7 @@ export function chains(items: Item[]): { items: Item[]; missing: number }[] {
   for (const it of items) if (par.has(it.id)) comps.get(find(it.id))!.items.push(it);
   return [...comps.values()]
     .filter((c) => c.items.length >= 2 || (c.items.length === 1 && c.refs.size > 0 && inputsOf(c.items[0]).length > 0))
-    .map((c) => ({ items: c.items.sort(by(false)), missing: c.refs.size }));
+    .map((c) => ({ items: sortByTime(c.items, false), missing: c.refs.size }));
 }
 
 /**

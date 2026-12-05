@@ -230,6 +230,7 @@ class Offline {
   }
 
   async #init() {
+    app.onHide(() => this.flush());
     try {
       const saved = await get<Persisted>(KEY);
       if (saved?.version === 1) {
@@ -666,12 +667,30 @@ class Offline {
   }
 
   // ================= persistence =================
+  // The file list can hold ~14k entries. Written 0.7 s after the last change, but during a
+  // running download at most every 3 s (it used to be re-written after nearly every file,
+  // which made taps lag), plus right away when the app goes to the background.
+  #dirty = false;
+  #firstDirty = 0;
   #save() {
+    this.#dirty = true;
+    const now = Date.now();
+    this.#firstDirty ||= now;
     clearTimeout(this.#saveTimer);
-    this.#saveTimer = setTimeout(() => {
-      const data = $state.snapshot({ version: 1 as const, files: this.files, settings: this.settings }) as Persisted;
-      set(KEY, data).catch(() => {});
-    }, 500);
+    const due = Math.min(now + 700, this.#firstDirty + 3000);
+    this.#saveTimer = setTimeout(() => this.#write(), Math.max(0, due - now));
+  }
+  #write() {
+    this.#firstDirty = 0;
+    if (!this.#dirty) return;
+    this.#dirty = false;
+    const data = $state.snapshot({ version: 1 as const, files: this.files, settings: this.settings }) as Persisted;
+    set(KEY, data).catch(() => {});
+  }
+  flush() {
+    clearTimeout(this.#saveTimer);
+    this.#saveTimer = undefined;
+    this.#write();
   }
 
   async grokLogin() {
