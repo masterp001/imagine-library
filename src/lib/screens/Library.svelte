@@ -70,6 +70,18 @@
     if (scroller) app.libScroll = { top: scroller.scrollTop, limit, key: filterKey };
   }
 
+  // ---- "Add items" from a collection ----
+  const addTo = $derived(app.addTarget ? app.colls.find((c) => c.id === app.addTarget) : undefined);
+  function addSelected() {
+    if (!addTo) return;
+    if (!app.selected.length) return app.say('Select items first');
+    const n = app.selected.length;
+    app.addToCollection(addTo.id, [...app.selected]);
+    const name = addTo.name;
+    app.back(2); // close selection and go back to the collection
+    app.say(`Added ${n} to “${name}”`);
+  }
+
   // ---- tile size ----
   let showSize = $state(false);
   const tileSize = $derived(app.settings.tileSize ?? 160);
@@ -153,11 +165,17 @@
     </div>
   {:else}
     <div class="mb-1.5 flex min-h-16 items-center gap-1 bg-surface-2 py-2 pr-2 pl-1">
-      <IconButton icon="close" label="Cancel selection" color="var(--color-on-surface)" onclick={() => app.back()} />
-      <div class="flex-1 text-xl font-medium">{app.selected.length} selected</div>
+      <IconButton icon="close" label="Cancel selection" color="var(--color-on-surface)" onclick={() => app.back(addTo ? 2 : 1)} />
+      <div class="flex min-w-0 flex-1 flex-col">
+        <span class="text-xl font-medium">{app.selected.length} selected</span>
+        {#if addTo}<span class="truncate text-xs text-on-variant">Adding to “{addTo.name}”</span>{/if}
+      </div>
       <button type="button" onclick={selectAll} class="state-layer h-10 rounded-[20px] border-0 bg-transparent px-3.5 text-sm font-medium text-primary">
         Select all
       </button>
+      {#if addTo}
+        <button type="button" onclick={addSelected} class="h-10 rounded-[20px] border-0 bg-primary px-4 text-sm font-semibold text-on-primary">Add</button>
+      {/if}
     </div>
   {/if}
 

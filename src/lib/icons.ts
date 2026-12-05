@@ -64,6 +64,11 @@ export const ICONS = {
   subdirectory_arrow_right: 0xe5da,
   photo_size_select_large: 0xe433,
   photo_size_select_small: 0xe434,
+  edit: 0xe150,
+  edit_note: 0xe745,
+  merge: 0xeb98,
+  drive_file_move: 0xe675,
+  do_not_disturb_on: 0xe15c,
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -2,7 +2,7 @@ import { chains, inheritedPrompt, inputsOf, sessions } from './views';
 import * as db from './db';
 import { DEMO_COLLS, demoItems } from './demo';
 import { mergeIntoLibrary, parseText, type ParsedAsset } from './importer';
-import type { Collection, ImportRecord, Item, Persisted, Scope, Screen, Settings, SourceFilter } from './types';
+import type { Collection, ImportRecord, Item, Persisted, Picker, Scope, Screen, Settings, SourceFilter } from './types';
 
 interface Frame {
   screen: Screen;
@@ -15,7 +15,7 @@ interface NavExtra extends Partial<Frame> {
   seq?: string[];
 }
 
-const DEFAULT_SETTINGS: Settings = { layout: 'masonry', hideRRated: false, loadMedia: true, view: 'date', newestFirst: true, tileSize: 160, hideCollected: false };
+const DEFAULT_SETTINGS: Settings = { layout: 'masonry', hideRRated: false, loadMedia: true, view: 'date', newestFirst: true, tileSize: 160, hideCollected: false, unblur: false };
 
 class App {
   // ---- persisted ----
@@ -48,6 +48,9 @@ class App {
   selected = $state<string[]>([]);
   sheet = $state(false);
   pasteOpen = $state(false);
+  picker = $state<Picker | null>(null);
+  /** Library select mode started from a collection's "Add items": selected items go there. */
+  addTarget = $state('');
   q = $state('');
   scope = $state<Scope>('all');
   toast = $state<string | null>(null);
@@ -250,18 +253,37 @@ class App {
     this.#handleBack();
   };
 
-  /** Back from UI buttons: routes through browser history so Android's back gesture stays in sync. */
-  back() {
-    if (this.#histDepth > 0) history.back();
-    else this.#handleBack();
+  /**
+   * Back from UI buttons: routes through browser history so Android's back gesture stays in sync.
+   * `steps` > 1 closes several layers at once (e.g. picker + selection).
+   */
+  back(steps = 1) {
+    if (steps <= 1) {
+      if (this.#histDepth > 0) history.back();
+      else this.#handleBack();
+      return;
+    }
+    const k = Math.min(steps, this.#histDepth);
+    for (let i = 0; i < steps; i++) this.#handleBack();
+    if (k > 0) {
+      this.#histDepth -= k;
+      this.#ignorePops++;
+      try {
+        history.go(-k);
+      } catch {
+        this.#ignorePops = 0;
+      }
+    }
   }
 
   #handleBack() {
     if (this.pasteOpen) return void (this.pasteOpen = false);
+    if (this.picker) return void (this.picker = null);
     if (this.sheet) return void (this.sheet = false);
     if (this.selecting) {
       this.selecting = false;
       this.selected = [];
+      this.addTarget = '';
       return;
     }
     const f = this.stack.at(-1);
@@ -294,6 +316,8 @@ class App {
     this.selected = [];
     this.sheet = false;
     this.pasteOpen = false;
+    this.picker = null;
+    this.addTarget = '';
     if (this.#histDepth > 0) {
       this.#ignorePops++;
       const n = this.#histDepth;
@@ -305,6 +329,11 @@ class App {
   openSheet(ids?: string[]) {
     if (ids) this.selected = ids;
     this.sheet = true;
+    this.#push();
+  }
+
+  openPicker(p: Picker) {
+    this.picker = p;
     this.#push();
   }
 
@@ -349,8 +378,50 @@ class App {
   }
 
   deleteCollection(id: string) {
-    this.colls = this.colls.filter((c) => c.id !== id);
-    for (const it of this.items) if (it.colls.includes(id)) it.colls = it.colls.filter((c) => c !== id);
+    this.deleteCollections([id]);
+  }
+
+  deleteCollections(ids: string[]) {
+    const drop = new Set(ids);
+    this.colls = this.colls.filter((c) => !drop.has(c.id));
+    for (const it of this.items) if (it.colls.some((c) => drop.has(c))) it.colls = it.colls.filter((c) => !drop.has(c));
+  }
+
+  setCollectionNote(id: string, note: string) {
+    const c = this.colls.find((x) => x.id === id);
+    if (c) c.note = note.trim() || undefined;
+  }
+
+  addToCollection(id: string, ids: string[]) {
+    this.patch(ids, (i) => (i.colls.includes(id) ? {} : { colls: [...i.colls, id] }));
+  }
+
+  removeFromCollection(id: string, ids: string[]) {
+    this.patch(ids, (i) => ({ colls: i.colls.filter((c) => c !== id) }));
+  }
+
+  /** Items leave `from` and land in `to`. */
+  moveItems(from: string, to: string, ids: string[]) {
+    this.patch(ids, (i) => ({ colls: [...new Set([...i.colls.filter((c) => c !== from), to])] }));
+  }
+
+  /**
+   * Merge `sources` into `target`: every item of a source ends up in the target
+   * (no duplicates), notes are appended, the sources are removed.
+   * Returns the number of items in the target afterwards.
+   */
+  mergeCollections(target: string, sources: string[]): number {
+    const src = new Set(sources.filter((s) => s !== target));
+    if (!src.size || !this.colls.some((c) => c.id === target)) return this.collItems(target).length;
+    for (const it of this.items) {
+      if (!it.colls.some((c) => src.has(c))) continue;
+      it.colls = [...new Set([...it.colls.filter((c) => !src.has(c)), target])];
+    }
+    const t = this.colls.find((c) => c.id === target)!;
+    const notes = [t.note, ...this.colls.filter((c) => src.has(c.id)).map((c) => (c.note ? `${c.name}: ${c.note}` : ''))].filter(Boolean);
+    if (notes.length) t.note = notes.join('\n\n');
+    this.colls = this.colls.filter((c) => !src.has(c.id));
+    return this.collItems(target).length;
   }
 
   addRecent(q: string) {

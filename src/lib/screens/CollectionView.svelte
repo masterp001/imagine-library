@@ -17,7 +17,7 @@
     const c = app.colls.find((x) => x.id === app.coll);
     const its = c ? app.collItems(c.id) : [];
     const vids = its.filter((i) => i.kind === 'video').length;
-    return { smart: false, name: c?.name ?? 'Collection', kw: [] as string[], its, sub: `${its.length} items · ${vids} video${vids === 1 ? '' : 's'}` };
+    return { smart: false, name: c?.name ?? 'Collection', kw: [] as string[], its, sub: `${its.length} items · ${vids} video${vids === 1 ? '' : 's'}`, note: c?.note ?? '' };
   });
 
   const offState = $derived.by(() => {
@@ -61,13 +61,58 @@
     app.say(`Deleted “${name}”`);
     app.back();
   }
-  function focus(el: HTMLInputElement) {
+  const selecting = $derived(app.selecting && app.screen === 'collection');
+
+  // ---- note ----
+  let noteDraft = $state('');
+  let noteOpen = $state(false);
+  function openNote() {
+    noteDraft = view.note ?? '';
+    noteOpen = true;
+  }
+  function commitNote() {
+    app.setCollectionNote(app.coll, noteDraft);
+    noteOpen = false;
+  }
+
+  /** Library opens in select mode; "Add" puts the selection into this collection. */
+  function addItems() {
+    app.addTarget = app.coll;
+    app.nav('library');
+    app.startSelect();
+  }
+
+  function mergeInto() {
+    const from = app.coll;
+    const name = view.name;
+    app.openPicker({
+      title: `Merge “${name}” into`,
+      exclude: [from],
+      run: (to) => {
+        const n = app.mergeCollections(to, [from]);
+        app.coll = to; // this collection is gone; show the merged one in its place
+        app.back();
+        app.say(`Merged “${name}” into “${app.colls.find((c) => c.id === to)?.name}” · ${n} items`);
+      }
+    });
+  }
+
+  function focus(el: HTMLInputElement | HTMLTextAreaElement) {
     el.focus();
     el.select();
   }
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col">
+  {#if selecting}
+    <div class="flex min-h-16 flex-none items-center gap-1 bg-surface-2 py-2 pr-2 pl-1">
+      <IconButton icon="close" label="Cancel selection" color="var(--color-on-surface)" onclick={() => app.back()} />
+      <div class="flex-1 text-xl font-medium">{app.selected.length} selected</div>
+      <button type="button" onclick={() => (app.selected = view.its.map((i) => i.id))} class="state-layer h-10 rounded-[20px] border-0 bg-transparent px-3.5 text-sm font-medium text-primary">
+        Select all
+      </button>
+    </div>
+  {:else}
   <div class="flex h-16 flex-none items-center p-1">
     <IconButton icon="arrow_back" label="Back" color="var(--color-on-surface)" onclick={() => app.back()} />
     <div class="flex-1"></div>
@@ -91,11 +136,14 @@
       onclick={() => app.copy(view.its.map((i) => i.grokUrl).join('\n'), `${view.its.length} Grok links copied`)}
     />
     {#if !view.smart}
+      <IconButton icon="checklist" label="Select items" color="var(--color-on-surface)" onclick={() => app.startSelect()} />
+      <IconButton icon="merge" label="Merge into another collection" color="var(--color-on-surface)" onclick={mergeInto} />
       <IconButton icon="delete" label="Delete collection" color={confirmDelete ? 'var(--color-fav)' : 'var(--color-on-surface)'} onclick={del} />
     {/if}
   </div>
+  {/if}
 
-  <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(40px+env(safe-area-inset-bottom))]">
+  <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(110px+env(safe-area-inset-bottom))]">
     <div class="flex flex-col gap-2.5 px-2 pt-1 pb-5">
       {#if view.smart}
         <div class="flex items-center gap-1.5 text-[13px] font-medium text-primary"><Icon name="auto_awesome" size={16} /><span>Smart group</span></div>
@@ -112,13 +160,42 @@
         <button
           type="button"
           onclick={startRename}
-          class="border-0 bg-transparent p-0 text-left text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-on-surface"
+          class="flex items-center gap-2 border-0 bg-transparent p-0 text-left text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-on-surface"
           class:cursor-default={view.smart}
-        >{view.name}</button>
+          aria-label={view.smart ? undefined : `Rename “${view.name}”`}
+        >
+          <span class="min-w-0 break-words">{view.name}</span>
+          {#if !view.smart}<span class="flex-none text-outline"><Icon name="edit" size={20} /></span>{/if}
+        </button>
       {/if}
       <div class="text-sm text-on-variant">
         {view.sub}{#if offState.can} · <span style:color={offState.have === offState.can ? 'var(--color-primary)' : undefined}>{num(offState.have)}/{num(offState.can)} offline</span>{/if}
       </div>
+      {#if !view.smart}
+        {#if noteOpen}
+          <textarea
+            bind:value={noteDraft}
+            use:focus
+            onblur={commitNote}
+            onkeydown={(e) => e.key === 'Escape' && (e.stopPropagation(), commitNote())}
+            rows="3"
+            placeholder="Notes for this scene – idea, next steps, prompts to try…"
+            class="w-full resize-y rounded-2xl border-0 bg-surface-2 px-3.5 py-2.5 text-sm leading-normal text-on-surface outline-none select-text placeholder:text-outline"
+          ></textarea>
+        {:else if view.note}
+          <button type="button" onclick={openNote} class="border-0 bg-transparent p-0 text-left text-sm leading-normal whitespace-pre-wrap text-on-variant">{view.note}</button>
+        {/if}
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" onclick={addItems} class="flex h-9 items-center gap-1.5 rounded-[18px] border-0 bg-primary-container pr-4 pl-3 text-[13px] font-semibold text-on-primary-container">
+            <Icon name="add" size={18} /><span>Add items</span>
+          </button>
+          {#if !noteOpen && !view.note}
+            <button type="button" onclick={openNote} class="flex h-9 items-center gap-1.5 rounded-[18px] border border-outline bg-transparent pr-4 pl-3 text-[13px] font-medium text-on-variant">
+              <Icon name="edit_note" size={18} /><span>Add note</span>
+            </button>
+          {/if}
+        </div>
+      {/if}
       {#if view.smart}
         <div class="flex flex-col gap-3 pt-1">
           <div class="flex flex-wrap gap-1.5">
@@ -137,7 +214,7 @@
       {/if}
     </div>
     {#if view.its.length}
-      <TileGrid items={view.its} />
+      <TileGrid items={view.its} selectable={!view.smart} />
     {:else}
       <div class="px-6 py-12 text-center text-sm text-outline">Empty. Add items from the library or an asset's detail page.</div>
     {/if}

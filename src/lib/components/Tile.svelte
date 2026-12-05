@@ -70,7 +70,7 @@
     style:outline-offset="-3px"
   >
     <Media {item} {radius} />
-    {#if item.rRated}
+    {#if item.rRated && !app.settings.unblur}
       <div class="absolute inset-0 backdrop-blur-xl"></div>
     {/if}
   </div>

@@ -1,10 +1,12 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import Icon from '../components/Icon.svelte';
+  import IconButton from '../components/IconButton.svelte';
   import Media from '../components/Media.svelte';
   import { EMPTY_STRIPE } from '../format';
 
   const mine = $derived(app.colls.map((c) => ({ ...c, its: app.collItems(c.id) })));
+  const selecting = $derived(app.selecting && app.screen === 'collections');
 
   function create() {
     const name = `Collection ${app.colls.length + 1}`;
@@ -12,22 +14,73 @@
     app.say(`Created “${name}” · tap its title to rename`);
     app.nav('collection', { coll: id });
   }
+
+  function open(id: string) {
+    if (selecting) app.toggleSel(id);
+    else app.nav('collection', { coll: id });
+  }
+
+  // Long-press a card to start selecting (same gesture as tiles in the library).
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let longPressed = false;
+  function down(e: PointerEvent, id: string) {
+    if (e.button > 0 || selecting) return;
+    longPressed = false;
+    timer = setTimeout(() => {
+      longPressed = true;
+      app.startSelect(id);
+    }, 450);
+  }
+  function cancel() {
+    clearTimeout(timer);
+  }
+  function click(id: string) {
+    if (longPressed) return void (longPressed = false);
+    open(id);
+  }
 </script>
 
 <div class="relative flex min-h-0 flex-1 flex-col">
-  <div class="flex-none px-5 py-3">
-    <h1 class="m-0 text-[30px] font-semibold tracking-[-0.02em]">Collections</h1>
-  </div>
+  {#if selecting}
+    <div class="mb-1.5 flex min-h-16 flex-none items-center gap-1 bg-surface-2 py-2 pr-2 pl-1">
+      <IconButton icon="close" label="Cancel selection" color="var(--color-on-surface)" onclick={() => app.back()} />
+      <div class="flex min-w-0 flex-1 flex-col">
+        <span class="text-xl font-medium">{app.selected.length} selected</span>
+        {#if app.selected.length > 1}
+          <span class="truncate text-xs text-on-variant">Merge keeps “{app.colls.find((c) => c.id === app.selected[0])?.name}” (selected first)</span>
+        {/if}
+      </div>
+      <button type="button" onclick={() => (app.selected = app.colls.map((c) => c.id))} class="state-layer h-10 rounded-[20px] border-0 bg-transparent px-3.5 text-sm font-medium text-primary">
+        Select all
+      </button>
+    </div>
+  {:else}
+    <div class="flex flex-none items-center px-5 py-3 pr-2">
+      <h1 class="m-0 flex-1 text-[30px] font-semibold tracking-[-0.02em]">Collections</h1>
+      {#if mine.length > 1}
+        <IconButton icon="checklist" label="Select collections" onclick={() => app.startSelect()} />
+      {/if}
+    </div>
+  {/if}
   <div class="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-4 pb-[calc(190px+env(safe-area-inset-bottom))] lg:pb-12">
     <div class="flex flex-col gap-3">
-      <span class="text-sm font-medium text-on-variant">Yours</span>
+      {#if !selecting}<span class="text-sm font-medium text-on-variant">Yours · long-press to select and merge</span>{/if}
       {#if mine.length}
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
           {#each mine as c (c.id)}
+            {@const order = app.selected.indexOf(c.id)}
             <button
               type="button"
-              onclick={() => app.nav('collection', { coll: c.id })}
-              class="flex flex-col gap-2.5 rounded-3xl border-0 bg-surface-2 px-2 pt-2 pb-3 text-left text-on-surface"
+              onpointerdown={(e) => down(e, c.id)}
+              onpointerup={cancel}
+              onpointerleave={cancel}
+              onpointercancel={cancel}
+              oncontextmenu={(e) => e.preventDefault()}
+              onclick={() => click(c.id)}
+              aria-pressed={selecting ? order >= 0 : undefined}
+              class="no-callout relative flex flex-col gap-2.5 rounded-3xl border-0 bg-surface-2 px-2 pt-2 pb-3 text-left text-on-surface transition-transform duration-150"
+              style:transform={selecting && order >= 0 ? 'scale(0.95)' : 'none'}
+              style:outline={selecting && order >= 0 ? '3px solid var(--color-primary)' : 'none'}
             >
               <div class="grid aspect-square grid-cols-2 gap-[3px] overflow-hidden rounded-2xl">
                 {#each [0, 1, 2, 3] as n (n)}
@@ -39,7 +92,16 @@
               <div class="flex flex-col gap-0.5 px-1.5">
                 <span class="truncate text-[15px] font-medium">{c.name}</span>
                 <span class="text-[13px] text-outline">{c.its.length} items</span>
+                {#if c.note}<span class="line-clamp-2 text-[12px] text-on-variant">{c.note}</span>{/if}
               </div>
+              {#if selecting}
+                <span
+                  class="absolute top-3.5 right-3.5 flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13px] font-bold"
+                  style:background={order >= 0 ? 'var(--color-primary)' : 'rgba(0,0,0,.45)'}
+                  style:color={order >= 0 ? 'var(--color-on-primary)' : 'white'}
+                  style:border={order >= 0 ? 'none' : '2px solid white'}
+                >{order >= 0 ? order + 1 : ''}</span>
+              {/if}
             </button>
           {/each}
         </div>
@@ -49,15 +111,16 @@
         </div>
       {/if}
     </div>
-
   </div>
 
-  <button
-    type="button"
-    onclick={create}
-    class="absolute right-4 bottom-[calc(100px+env(safe-area-inset-bottom))] lg:right-8 lg:bottom-8 flex h-14 items-center gap-2.5 rounded-2xl border-0 bg-primary-container pr-5 pl-4 text-[15px] font-semibold text-on-primary-container shadow-[0_6px_16px_rgba(0,0,0,0.35)]"
-  >
-    <Icon name="add" size={24} />
-    <span>New collection</span>
-  </button>
+  {#if !selecting}
+    <button
+      type="button"
+      onclick={create}
+      class="absolute right-4 bottom-[calc(100px+env(safe-area-inset-bottom))] flex h-14 items-center gap-2.5 rounded-2xl border-0 bg-primary-container pr-5 pl-4 text-[15px] font-semibold text-on-primary-container shadow-[0_6px_16px_rgba(0,0,0,0.35)] lg:right-8 lg:bottom-8"
+    >
+      <Icon name="add" size={24} />
+      <span>New collection</span>
+    </button>
+  {/if}
 </div>

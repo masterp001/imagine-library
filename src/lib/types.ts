@@ -59,6 +59,17 @@ export interface Item {
 export interface Collection {
   id: string;
   name: string;
+  /** Free text, e.g. what this scene is about / where to take it next. */
+  note?: string;
+}
+
+/** "Pick a collection" sheet (move / merge into / add to). */
+export interface Picker {
+  title: string;
+  exclude: string[];
+  /** Offer "New collection" at the bottom. */
+  allowNew?: boolean;
+  run: (id: string) => void;
 }
 
 export interface ImportRecord {
@@ -82,6 +93,8 @@ export interface Settings {
   tileSize?: number;
   /** Library shows only items that aren't in any collection yet. */
   hideCollected?: boolean;
+  /** Show R-rated thumbnails without the blur. */
+  unblur?: boolean;
 }
 
 export interface Persisted {

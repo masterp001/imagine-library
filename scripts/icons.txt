@@ -62,3 +62,8 @@ account_circle
 subdirectory_arrow_right
 photo_size_select_large
 photo_size_select_small
+edit
+edit_note
+merge
+drive_file_move
+do_not_disturb_on

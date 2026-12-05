@@ -39,7 +39,7 @@
     ['sync', 'Import', 'sync']
   ];
 
-  const selectBar = $derived(app.selecting && app.screen === 'library');
+  const selectBar = $derived(app.selecting && ['library', 'collection', 'collections'].includes(app.screen));
   const showNav = $derived(!selectBar && (app.wide || ['library', 'search', 'collections', 'offline', 'sync'].includes(app.screen)));
   // Text-heavy screens stay readable on a wide window.
 
@@ -56,7 +56,7 @@
 
   function onKey(e: KeyboardEvent) {
     if (e.key !== 'Escape' || (e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
-    if (app.screen === 'detail' || app.screen === 'collection' || app.sheet || app.pasteOpen || app.selecting) app.back();
+    if (app.screen === 'detail' || app.screen === 'collection' || app.sheet || app.pasteOpen || app.picker || app.selecting) app.back();
   }
   const sel = $derived(app.selected);
 
@@ -72,7 +72,83 @@
     app.say(`Created “${name}” with ${ids.length} items`);
   }
 
-  const bulk: { icon: IconName; label: string; run: () => void }[] = [
+  type Bulk = { icon: IconName; label: string; run: () => void; danger?: boolean };
+  const need = (n = 1) => (sel.length >= n ? true : (app.say(n > 1 ? `Select at least ${n}` : 'Select items first'), false));
+  const collName = (id: string) => app.colls.find((c) => c.id === id)?.name ?? 'collection';
+
+  /** Inside a collection: remove / move / add to other / save. */
+  const inCollBulk: Bulk[] = [
+    {
+      icon: 'do_not_disturb_on',
+      label: 'Remove',
+      run: () => {
+        if (!need()) return;
+        const n = sel.length;
+        app.removeFromCollection(app.coll, [...sel]);
+        app.back();
+        app.say(`Removed ${n} from ${collName(app.coll)}`);
+      }
+    },
+    {
+      icon: 'drive_file_move',
+      label: 'Move to',
+      run: () => {
+        if (!need()) return;
+        const ids = [...sel];
+        const from = app.coll;
+        app.openPicker({
+          title: `Move ${ids.length} to`,
+          exclude: [from],
+          allowNew: true,
+          run: (to) => {
+            app.moveItems(from, to, ids);
+            app.back(2);
+            app.say(`Moved ${ids.length} to ${collName(to)}`);
+          }
+        });
+      }
+    },
+    { icon: 'library_add', label: 'Add to', run: () => need() && app.openSheet() },
+    { icon: 'download_2', label: 'Save', run: () => need() && offline.exportItems([...sel], collName(app.coll)) }
+  ];
+
+  /** Collections overview: merge / delete whole collections. */
+  let confirmDel = $state(false);
+  const collsBulk: Bulk[] = [
+    {
+      icon: 'merge',
+      label: 'Merge',
+      run: () => {
+        if (!need(2)) return;
+        const [target, ...rest] = sel;
+        const name = collName(target);
+        const n = app.mergeCollections(target, rest);
+        app.back();
+        app.say(`Merged ${rest.length + 1} collections into “${name}” · ${n} items`);
+      }
+    },
+    {
+      icon: 'delete',
+      label: 'Delete',
+      danger: true,
+      run: () => {
+        if (!need()) return;
+        if (!confirmDel) {
+          confirmDel = true;
+          app.say(`Tap Delete again to remove ${sel.length} collection${sel.length === 1 ? '' : 's'} (items stay in the library)`);
+          setTimeout(() => (confirmDel = false), 3000);
+          return;
+        }
+        confirmDel = false;
+        const n = sel.length;
+        app.deleteCollections([...sel]);
+        app.back();
+        app.say(`Deleted ${n} collection${n === 1 ? '' : 's'}`);
+      }
+    }
+  ];
+
+  const libBulk: Bulk[] = [
     { icon: 'library_add', label: 'Add to', run: () => (sel.length ? app.openSheet() : app.say('Select items first')) },
     { icon: 'create_new_folder', label: 'Group', run: groupSelection },
     {
@@ -102,6 +178,18 @@
     }
   ];
 
+  const bulk = $derived(app.screen === 'collections' ? collsBulk : app.screen === 'collection' ? inCollBulk : libBulk);
+
+  const pickColls = $derived(
+    app.picker ? app.colls.filter((c) => !app.picker!.exclude.includes(c.id)).map((c) => { const its = app.collItems(c.id); return { ...c, count: its.length, first: its[0] }; }) : []
+  );
+  function pick(id: string) {
+    app.picker?.run(id);
+  }
+  function pickNew() {
+    pick(app.newCollection(`Collection ${app.colls.length + 1}`));
+  }
+
   const sheetColls = $derived(
     app.colls.map((c) => {
       const its = app.collItems(c.id);
@@ -125,7 +213,7 @@
     if (offline.settings.auto) offline.start();
   }
 
-  const toastBottom = $derived(app.wide || app.screen === 'detail' || app.screen === 'collection' ? 28 : 116);
+  const toastBottom = $derived(selectBar ? 100 : app.wide || app.screen === 'detail' || app.screen === 'collection' ? 28 : 116);
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -200,7 +288,12 @@
   {#if selectBar}
     <div class="absolute right-0 bottom-0 left-0 z-5 flex bg-surface-2 px-2 pt-2.5 lg:left-[96px] lg:justify-center lg:gap-6 pb-[max(env(safe-area-inset-bottom),20px)] [animation:sheet-up_180ms_ease-out]">
       {#each bulk as b (b.label)}
-        <button type="button" onclick={b.run} class="flex flex-1 flex-col items-center gap-1.5 border-0 bg-transparent pt-1 text-on-surface lg:max-w-[110px]">
+        <button
+          type="button"
+          onclick={b.run}
+          class="flex flex-1 flex-col items-center gap-1.5 border-0 bg-transparent pt-1 lg:max-w-[110px]"
+          style:color={b.danger && confirmDel ? 'var(--color-fav)' : 'var(--color-on-surface)'}
+        >
           <Icon name={b.icon} size={24} />
           <span class="text-xs font-medium">{b.label}</span>
         </button>
@@ -238,6 +331,32 @@
         <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-on-primary-container"><Icon name="add" size={24} /></span>
         <span>New collection from selection</span>
       </button>
+    </Sheet>
+  {/if}
+
+  {#if app.picker}
+    <Sheet onclose={() => app.back()}>
+      <div class="px-6 pb-3 text-xl font-semibold">{app.picker.title}</div>
+      {#each pickColls as c (c.id)}
+        <button type="button" onclick={() => pick(c.id)} class="state-layer flex items-center gap-3.5 border-0 bg-transparent px-6 py-2 text-left text-on-surface">
+          <div class="relative h-11 w-11 flex-none overflow-hidden rounded-xl" style:background={EMPTY_STRIPE}>
+            {#if c.first}<Media item={c.first} radius={12} />{/if}
+          </div>
+          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="truncate text-[15px] font-medium">{c.name}</span>
+            <span class="text-[13px] text-outline">{c.count} items</span>
+          </div>
+        </button>
+      {:else}
+        <div class="px-6 py-2 text-sm text-outline">No other collections yet.</div>
+      {/each}
+      {#if app.picker.allowNew}
+        <div class="mx-6 my-2.5 h-px bg-outline-variant"></div>
+        <button type="button" onclick={pickNew} class="flex items-center gap-3.5 border-0 bg-transparent px-6 py-2.5 text-[15px] font-semibold text-primary">
+          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-on-primary-container"><Icon name="add" size={24} /></span>
+          <span>New collection</span>
+        </button>
+      {/if}
     </Sheet>
   {/if}
 
