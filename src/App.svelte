@@ -42,7 +42,17 @@
   const selectBar = $derived(app.selecting && app.screen === 'library');
   const showNav = $derived(!selectBar && (app.wide || ['library', 'search', 'collections', 'offline', 'sync'].includes(app.screen)));
   // Text-heavy screens stay readable on a wide window.
-  const narrow = $derived(['search', 'offline', 'sync'].includes(app.screen));
+
+  /**
+   * The detail view opens as a layer over the screen it came from, which stays
+   * mounted underneath — so going back keeps its scroll position and state.
+   */
+  const base = $derived.by(() => {
+    if (app.screen !== 'detail') return app.screen;
+    for (let i = app.stack.length - 1; i >= 0; i--) if (app.stack[i].screen !== 'detail') return app.stack[i].screen;
+    return 'library';
+  });
+  const narrow = $derived(['search', 'offline', 'sync'].includes(base));
 
   function onKey(e: KeyboardEvent) {
     if (e.key !== 'Escape' || (e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
@@ -121,25 +131,29 @@
 <svelte:window onkeydown={onKey} />
 
 <div class="relative mx-auto flex h-dvh max-w-[520px] flex-col overflow-hidden bg-surface pt-safe select-none sm:shadow-[0_0_0_1px_#2a2830] lg:max-w-none lg:pl-[96px] lg:shadow-none">
-  <div class="flex min-h-0 flex-1 flex-col {narrow ? 'lg:mx-auto lg:w-full lg:max-w-[780px]' : ''}">
+  <div class="flex min-h-0 flex-1 flex-col {narrow ? 'lg:mx-auto lg:w-full lg:max-w-[780px]' : ''}" inert={app.screen === 'detail'} aria-hidden={app.screen === 'detail'}>
   {#if !app.ready}
     <div class="flex flex-1 items-center justify-center text-outline">Loading…</div>
-  {:else if app.screen === 'library'}
+  {:else if base === 'library'}
     <Library />
-  {:else if app.screen === 'detail'}
-    <Detail />
-  {:else if app.screen === 'search'}
+  {:else if base === 'search'}
     <Search />
-  {:else if app.screen === 'collections'}
+  {:else if base === 'collections'}
     <Collections />
-  {:else if app.screen === 'collection'}
+  {:else if base === 'collection'}
     <CollectionView />
-  {:else if app.screen === 'offline'}
+  {:else if base === 'offline'}
     <Offline />
-  {:else if app.screen === 'sync'}
+  {:else if base === 'sync'}
     <Sync />
   {/if}
   </div>
+
+  {#if app.ready && app.screen === 'detail'}
+    <div class="absolute inset-0 z-[4] flex flex-col bg-surface pt-safe lg:left-[96px]">
+      <Detail />
+    </div>
+  {/if}
 
   {#if showNav}
     <nav class="absolute right-0 bottom-0 left-0 z-5 flex bg-surface-2 px-2 pt-3 pb-[max(env(safe-area-inset-bottom),16px)] lg:top-0 lg:right-auto lg:w-[96px] lg:flex-col lg:gap-5 lg:bg-surface-1 lg:px-0 lg:pt-8">

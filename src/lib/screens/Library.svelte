@@ -6,27 +6,26 @@
   import Media from '../components/Media.svelte';
   import TileGrid from '../components/TileGrid.svelte';
   import { num } from '../format';
+  import { onMount, tick, untrack } from 'svelte';
   import type { Item } from '../types';
-  import { buildGroups, mimeLabel, mimeOf, sourceOf, VIEWS, type View } from '../views';
+  import { buildGroups, sourceOf, VIEWS, type View } from '../views';
 
-  // ---- filters: favorites → source (generated / uploads) → MIME type ----
-  const base = $derived(app.favOnly ? app.visible.filter((i) => i.fav) : app.visible);
+  // ---- filters: favorites / not in a collection → source (generated / uploads) → image / video ----
+  const hideCollected = $derived(!!app.settings.hideCollected);
+  const base = $derived(app.visible.filter((i) => (!app.favOnly || i.fav) && (!hideCollected || !i.colls.length)));
   const bySource = $derived(app.source === 'all' ? base : base.filter((i) => sourceOf(i) === app.source));
-  const filtered = $derived(app.mime === 'all' ? bySource : bySource.filter((i) => mimeOf(i) === app.mime));
+  const filtered = $derived(app.kind === 'all' ? bySource : bySource.filter((i) => i.kind === app.kind));
+  const collected = $derived(app.visible.reduce((n, i) => n + (i.colls.length ? 1 : 0), 0));
 
   const sourceCounts = $derived.by(() => {
     let up = 0;
     for (const i of base) if (sourceOf(i) === 'upload') up++;
     return { all: base.length, generated: base.length - up, upload: up };
   });
-  const mimes = $derived.by(() => {
-    const m = new Map<string, number>();
-    for (const i of bySource) m.set(mimeOf(i), (m.get(mimeOf(i)) ?? 0) + 1);
-    return [...m].sort((a, b) => b[1] - a[1]);
-  });
-  $effect(() => {
-    // Drop a MIME filter that no longer has items (e.g. after switching source).
-    if (app.mime !== 'all' && !mimes.some(([m]) => m === app.mime)) app.mime = 'all';
+  const kinds = $derived.by(() => {
+    let v = 0;
+    for (const i of bySource) if (i.kind === 'video') v++;
+    return { image: bySource.length - v, video: v };
   });
 
   const totals = $derived.by(() => {
@@ -47,15 +46,42 @@
 
   // Render progressively so large libraries stay smooth on a phone.
   const STEP = 150;
-  let limit = $state(STEP);
+  // Coming back to the library (e.g. from another tab) restores where you were.
+  const filterKey = $derived([view, newest, app.source, app.kind, app.favOnly, hideCollected].join('|'));
+  const restore = untrack(() => (app.libScroll.key === filterKey && app.libScroll.limit > 0 ? { ...app.libScroll } : null));
+  let limit = $state(restore?.limit ?? STEP);
+  let scroller = $state<HTMLDivElement>();
+  let firstRun = true;
   $effect(() => {
-    void view;
-    void newest;
-    void app.source;
-    void app.mime;
-    void app.favOnly;
+    void filterKey;
+    if (firstRun) {
+      firstRun = false;
+      return;
+    }
     limit = STEP;
+    scroller?.scrollTo({ top: 0 });
   });
+  onMount(async () => {
+    if (!restore) return;
+    await tick();
+    if (scroller) scroller.scrollTop = restore.top;
+  });
+  function onScroll() {
+    if (scroller) app.libScroll = { top: scroller.scrollTop, limit, key: filterKey };
+  }
+
+  // ---- tile size ----
+  let showSize = $state(false);
+  const tileSize = $derived(app.settings.tileSize ?? 160);
+  function setSize(v: number) {
+    app.settings.tileSize = Math.max(60, Math.min(480, Math.round(v)));
+  }
+  /** Ctrl/⌘ + mouse wheel resizes tiles on desktop. */
+  function onWheel(e: WheelEvent) {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    setSize(tileSize * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+  }
   const groups = $derived.by(() => {
     const out: { key: string; title: string; sub: string; items: Item[]; total: number }[] = [];
     let shown = 0;
@@ -121,11 +147,7 @@
             app.say(app.settings.newestFirst ? 'Newest first' : 'Oldest first');
           }}
         />
-        <IconButton
-          icon={app.settings.layout === 'masonry' ? 'grid_view' : 'dashboard'}
-          label="Switch layout"
-          onclick={() => (app.settings.layout = app.settings.layout === 'masonry' ? 'grid' : 'masonry')}
-        />
+        <IconButton icon="photo_size_select_large" label="Tile size" color={showSize ? 'var(--color-primary)' : undefined} onclick={() => (showSize = !showSize)} />
         <IconButton icon="checklist" label="Select" onclick={() => app.startSelect()} />
       </div>
     </div>
@@ -160,18 +182,53 @@
     </div>
   </div>
 
-  <!-- filters: source, then MIME type -->
+  {#if showSize}
+    <div class="flex flex-none items-center gap-3 px-4 pb-3">
+      <span class="text-on-variant"><Icon name="photo_size_select_small" size={18} /></span>
+      <input
+        type="range"
+        min="60"
+        max="480"
+        step="10"
+        value={tileSize}
+        oninput={(e) => setSize(+(e.currentTarget as HTMLInputElement).value)}
+        class="h-1 min-w-0 flex-1 accent-[var(--color-primary)]"
+        aria-label="Tile size"
+      />
+      <span class="text-on-variant"><Icon name="photo_size_select_large" size={22} /></span>
+      <span class="w-12 text-right font-mono text-xs text-outline">{tileSize}px</span>
+      <div class="flex overflow-hidden rounded-[16px] border border-outline">
+        {#each [['masonry', 'Aspect'], ['grid', 'Square']] as [v, l], n (v)}
+          <button
+            type="button"
+            onclick={() => (app.settings.layout = v as 'masonry' | 'grid')}
+            class="h-8 border-0 px-3 text-xs font-medium"
+            style:border-left={n ? '1px solid var(--color-outline)' : undefined}
+            style:background={app.settings.layout === v ? 'var(--color-secondary-container)' : 'transparent'}
+            style:color={app.settings.layout === v ? 'var(--color-on-secondary-container)' : 'var(--color-on-variant)'}
+          >{l}</button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+
+  <!-- filters: not in a collection, source, image / video -->
   <div class="flex flex-none items-center gap-2 overflow-x-auto px-4 pb-3">
+    <Chip
+      label="Not in a collection · {num(app.visible.length - collected)}"
+      on={hideCollected}
+      onclick={() => (app.settings.hideCollected = !hideCollected)}
+    />
+    <span class="mx-1 h-6 w-px flex-none bg-outline-variant"></span>
     <Chip label="All · {num(sourceCounts.all)}" on={app.source === 'all'} onclick={() => (app.source = 'all')} />
     <Chip label="Generated · {num(sourceCounts.generated)}" on={app.source === 'generated'} onclick={() => (app.source = app.source === 'generated' ? 'all' : 'generated')} />
     <Chip label="Uploads · {num(sourceCounts.upload)}" on={app.source === 'upload'} onclick={() => (app.source = app.source === 'upload' ? 'all' : 'upload')} />
     <span class="mx-1 h-6 w-px flex-none bg-outline-variant"></span>
-    {#each mimes as [m, c] (m)}
-      <Chip label="{mimeLabel(m)} · {num(c)}" on={app.mime === m} onclick={() => (app.mime = app.mime === m ? 'all' : m)} />
-    {/each}
+    <Chip label="Images · {num(kinds.image)}" on={app.kind === 'image'} onclick={() => (app.kind = app.kind === 'image' ? 'all' : 'image')} />
+    <Chip label="Videos · {num(kinds.video)}" on={app.kind === 'video'} onclick={() => (app.kind = app.kind === 'video' ? 'all' : 'video')} />
   </div>
 
-  <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
+  <div bind:this={scroller} onscroll={onScroll} onwheel={onWheel} class="min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
     {#if app.items.length === 0}
       <div class="flex flex-col items-center gap-3 px-8 py-16 text-center">
         <span class="text-outline-variant"><Icon name="photo_library" size={48} /></span>
@@ -211,8 +268,9 @@
                 <button
                   type="button"
                   onclick={() => app.nav('detail', { cur: c.id, seq: order })}
-                  class="relative h-[150px] flex-none overflow-hidden rounded-[14px] border-0 bg-surface-2 p-0"
-                  style:width="{Math.round((150 * Math.min(Math.max(c.w / c.h, 0.5), 1.8)))}px"
+                  class="relative flex-none overflow-hidden rounded-[14px] border-0 bg-surface-2 p-0"
+                  style:height="{tileSize}px"
+                  style:width="{Math.round(tileSize * (app.settings.layout === 'grid' ? 1 : Math.min(Math.max(c.w / c.h, 0.5), 2)))}px"
                   aria-label="Step {n + 1}: {c.prompt || c.kind}"
                 >
                   <Media item={c} radius={14} />

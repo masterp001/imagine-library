@@ -4,10 +4,10 @@
   import Icon from './Icon.svelte';
   import Media from './Media.svelte';
 
-  let { item, selectable = false, seq, badge }: { item: Item; selectable?: boolean; seq?: () => string[]; badge?: string } = $props();
+  let { item, selectable = false, seq, badge, size = 160 }: { item: Item; selectable?: boolean; seq?: () => string[]; badge?: string; size?: number } = $props();
 
-  const masonry = $derived(app.settings.layout === 'masonry');
-  const radius = $derived(masonry ? 16 : 6);
+  const masonry = $derived(app.settings.layout !== 'grid');
+  const radius = $derived(Math.round(Math.min(16, Math.max(4, size / 12))));
   const inSel = $derived(selectable && app.selecting);
   const sel = $derived(inSel && app.selected.includes(item.id));
   const chain = $derived(!inSel && app.index.chain.has(item.id));
@@ -50,7 +50,7 @@
   tabindex="0"
   aria-label={item.prompt}
   aria-pressed={inSel ? sel : undefined}
-  class="no-callout relative mb-[var(--gap)] cursor-pointer overflow-hidden [break-inside:avoid]"
+  class="no-callout relative h-full w-full cursor-pointer overflow-hidden"
   style:border-radius="{radius}px"
   onclick={click}
   onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click())}
@@ -62,8 +62,7 @@
   oncontextmenu={(e) => e.preventDefault()}
 >
   <div
-    class="relative transition-transform duration-[160ms] ease-out"
-    style:aspect-ratio={masonry ? `${item.w}/${item.h}` : '1/1'}
+    class="relative h-full w-full transition-transform duration-[160ms] ease-out"
     style:border-radius="{radius}px"
     style:overflow="hidden"
     style:transform={sel ? 'scale(0.9)' : 'none'}
@@ -76,7 +75,7 @@
     {/if}
   </div>
 
-  {#if masonry}
+  {#if masonry && size >= 150}
     <span class="pointer-events-none absolute bottom-[9px] left-2.5 font-mono text-[10px] text-white/70 [text-shadow:0_1px_2px_rgba(0,0,0,.5)]">
       {item.kind} · {item.w}:{item.h}
     </span>

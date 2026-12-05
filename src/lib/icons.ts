@@ -62,6 +62,8 @@ export const ICONS = {
   account_tree: 0xe97a,
   account_circle: 0xe853,
   subdirectory_arrow_right: 0xe5da,
+  photo_size_select_large: 0xe433,
+  photo_size_select_small: 0xe434,
 } as const;
 
 export type IconName = keyof typeof ICONS;

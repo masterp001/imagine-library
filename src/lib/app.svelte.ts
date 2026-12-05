@@ -15,7 +15,7 @@ interface NavExtra extends Partial<Frame> {
   seq?: string[];
 }
 
-const DEFAULT_SETTINGS: Settings = { layout: 'masonry', hideRRated: false, loadMedia: true, view: 'date', newestFirst: true };
+const DEFAULT_SETTINGS: Settings = { layout: 'masonry', hideRRated: false, loadMedia: true, view: 'date', newestFirst: true, tileSize: 160, hideCollected: false };
 
 class App {
   // ---- persisted ----
@@ -40,7 +40,9 @@ class App {
   coll = $state('');
   /** Library filters (not persisted). */
   source = $state<SourceFilter>('all');
-  mime = $state('all');
+  kind = $state<'all' | 'image' | 'video'>('all');
+  /** Library scroll position + rendered amount, restored when coming back to it. */
+  libScroll = { top: 0, limit: 0, key: '' };
   favOnly = $state(false);
   selecting = $state(false);
   selected = $state<string[]>([]);

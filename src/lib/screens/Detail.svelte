@@ -5,7 +5,7 @@
   import Media from '../components/Media.svelte';
   import { dateTime } from '../format';
   import { sync } from '../sync.svelte';
-  import { genLabel, inputsOf, mimeLabel, mimeOf, sourceOf } from '../views';
+  import { genLabel, inputsOf, sourceOf } from '../views';
   import { fmtBytes, offline } from '../offline.svelte';
   import type { Item } from '../types';
 
@@ -226,7 +226,6 @@
               <Icon name={sourceOf(it) === 'upload' ? 'upload' : 'auto_awesome'} size={16} />
               <span>{sourceOf(it) === 'upload' ? 'Upload' : 'Generated'}</span>
             </span>
-            <span class="flex h-7 items-center rounded-lg border border-outline-variant px-2.5 font-mono text-[12px] text-on-variant" title={mimeOf(it)}>{mimeLabel(mimeOf(it))}</span>
             {#if gen}
               <span class="flex h-7 items-center rounded-lg border border-outline-variant px-2.5 text-[13px] text-on-variant">{gen}</span>
             {/if}

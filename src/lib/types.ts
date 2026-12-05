@@ -78,6 +78,10 @@ export interface Settings {
   view: 'date' | 'session' | 'conversation' | 'chain';
   /** Sort direction for all views. */
   newestFirst: boolean;
+  /** Tile height in px for the library / collection grids. */
+  tileSize?: number;
+  /** Library shows only items that aren't in any collection yet. */
+  hideCollected?: boolean;
 }
 
 export interface Persisted {

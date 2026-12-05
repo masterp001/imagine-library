@@ -72,9 +72,13 @@ Library → four views (`src/lib/views.ts`), each sorted newest or oldest first 
   sync), shown left to right in generation order, uploads marked. Filters pick chains
   without cutting them apart.
 
-Filters: **Generated / Uploads** (`isModelGenerated`, `fileSource`) and **MIME type**
-(`mimeType`: JPEG, PNG, MP4 …), plus favorites only (♥). The detail view shows source,
-MIME type and generation type (`mediaGenInput`: text → image, image → image,
+Filters: **Not in a collection** (hides everything you've already sorted into a
+collection, so the rest is easy to group into scenes), **Generated / Uploads**
+(`isModelGenerated`, `fileSource`) and **Images / Videos**, plus favorites only (♥).
+Tiles are laid out in rows (`flex-wrap`); the size button sets the tile height
+(60–480 px, also Ctrl/⌘ + mouse wheel) and *Aspect* / *Square*. The scroll position
+stays when you open an item and come back, or switch tabs. The detail view shows source
+and generation type (`mediaGenInput`: text → image, image → image,
 image → video …), links to the item's session / conversation / chain, and *Made from*,
 *Used in* and *Same request* (`responseId`).
 
@@ -131,7 +135,7 @@ then works with no connection at all.
 - Downloads pause while Android puts the app in the background; keep it open for big runs.
 
 ## Features
-- Library: masonry ⇄ grid, day sections, filters (Images / Videos / Favorites / Chains),
+- Library: rows with adjustable tile size (aspect or square), day sections, filters (Images / Videos / Favorites / Not in a collection),
   progressive rendering for large libraries
 - Long-press a tile → multi-select → Add to collection / Group / Favorite / Copy links
 - Detail: real image/video, favorite, 5-star rating, notes (searchable), chain, variations,
