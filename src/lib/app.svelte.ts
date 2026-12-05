@@ -1,4 +1,4 @@
-import { chains, inputsOf, sessions } from './views';
+import { chains, inheritedPrompt, inputsOf, sessions } from './views';
 import * as db from './db';
 import { DEMO_COLLS, demoItems } from './demo';
 import { mergeIntoLibrary, parseText, type ParsedAsset } from './importer';
@@ -63,6 +63,11 @@ class App {
     for (const l of m.values()) l.sort((a, b) => a.createdAt - b.createdAt);
     return m;
   });
+  /** Own prompt, or the prompt of the nearest source asset when Grok stored none. */
+  promptOf(it: Item) {
+    return inheritedPrompt(it, this.byId);
+  }
+
   /** id → session key / chain key, for "open this session / chain" from the detail view. */
   index = $derived.by(() => {
     const session = new Map<string, string>(), chain = new Map<string, string>();

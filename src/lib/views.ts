@@ -47,6 +47,30 @@ export function inputsOf(i: Item): string[] {
   return out;
 }
 
+/**
+ * Grok stores no prompt for many assets (e.g. videos made from an image with a
+ * preset mode, ~17 % of a real library). Those show the prompt of the nearest
+ * source asset that has one (inputAssets / parent, up to 4 steps back).
+ */
+export function inheritedPrompt(it: Item, byId: Map<string, Item>): { text: string; from: Item | null } {
+  if (it.prompt.trim()) return { text: it.prompt, from: null };
+  let level = [it];
+  const seen = new Set([it.id]);
+  for (let depth = 0; depth < 4 && level.length; depth++) {
+    const next: Item[] = [];
+    for (const cur of level)
+      for (const id of inputsOf(cur)) {
+        const src = byId.get(id);
+        if (!src || seen.has(src.id)) continue;
+        if (src.prompt.trim()) return { text: src.prompt, from: src };
+        seen.add(src.id);
+        next.push(src);
+      }
+    level = next;
+  }
+  return { text: '', from: null };
+}
+
 const GEN_LABEL: Record<string, string> = {
   textToImage: 'Text → image',
   imageToImage: 'Image → image',

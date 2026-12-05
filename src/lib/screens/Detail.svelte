@@ -26,6 +26,7 @@
   const chainCount = $derived(countOf(app.index.chain, chainKey));
   const convCount = $derived(it?.conv ? app.visible.filter((x) => x.conv === it.conv).length : 0);
   const gen = $derived(genLabel(it?.gen));
+  const promptInfo = $derived(it ? app.promptOf(it) : { text: '', from: null });
   const itColls = $derived(it ? app.colls.filter((c) => it.colls.includes(c.id)) : []);
   const grokId = $derived(it ? (it.grokUrl.split('/').pop() ?? it.id) : '');
 
@@ -224,7 +225,26 @@
             {/if}
             <span class="text-[13px] text-outline">{dateTime(it.createdAt)}</span>
           </div>
-          <div class="text-[19px] leading-[1.45] font-normal text-pretty select-text">{it.prompt || 'No prompt recorded'}</div>
+          {#if it.prompt.trim()}
+            <div class="text-[19px] leading-[1.45] font-normal text-pretty select-text">{it.prompt}</div>
+          {:else if promptInfo.from}
+            {@const src = promptInfo.from}
+            <div class="flex flex-col gap-1.5">
+              <button type="button" onclick={() => setCur(src.id)} class="flex items-center gap-1.5 self-start border-0 bg-transparent p-0 text-[13px] text-outline">
+                <Icon name="subdirectory_arrow_right" size={16} />
+                <span>No own prompt · from the source {src.kind === 'video' ? 'video' : 'image'}</span>
+              </button>
+              <div class="text-[19px] leading-[1.45] font-normal text-pretty text-on-variant select-text">{promptInfo.text}</div>
+            </div>
+          {:else}
+            <div class="flex flex-col gap-1">
+              <div class="text-[19px] leading-[1.45] text-outline">No prompt in Grok's data</div>
+              <div class="text-[13px] leading-normal text-outline">
+                {it.kind === 'video' ? 'Probably made from an image without typing a prompt (preset mode).' : 'Probably an edit or remix without a typed prompt.'}
+                {inputIds.length ? '' : ' Live sync can link it to its source, whose prompt is then shown here.'}
+              </div>
+            </div>
+          {/if}
         </div>
 
         <div class="flex gap-2">
@@ -241,7 +261,7 @@
             href={it.grokUrl}
             target="_blank"
             rel="noopener"
-            onclick={() => app.copy(it.prompt, 'Prompt copied · opening Grok to remix')}
+            onclick={() => app.copy(promptInfo.text, 'Prompt copied · opening Grok to remix')}
             class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl bg-primary-container text-[15px] font-semibold text-on-primary-container! hover:text-on-primary-container!"
           >
             <Icon name="auto_fix" size={20} />

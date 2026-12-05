@@ -61,6 +61,7 @@ export const ICONS = {
   forum: 0xe0bf,
   account_tree: 0xe97a,
   account_circle: 0xe853,
+  subdirectory_arrow_right: 0xe5da,
 } as const;
 
 export type IconName = keyof typeof ICONS;

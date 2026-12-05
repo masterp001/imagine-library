@@ -288,7 +288,8 @@ export function fromPostList(posts: unknown, parent: Obj | null = null, out: Par
       out.push({
         id,
         kind: video ? 'video' : 'image',
-        prompt: str(p.originalPrompt) ?? str(p.prompt) ?? (parent ? (str(parent.originalPrompt) ?? str(parent.prompt) ?? '') : ''),
+        // A child without its own prompt stays empty; the UI shows the parent's, labelled.
+        prompt: str(p.originalPrompt) ?? str(p.prompt) ?? '',
         w,
         h,
         createdAt: toTime(p.createTime ?? p.createdAt ?? parent?.createTime),

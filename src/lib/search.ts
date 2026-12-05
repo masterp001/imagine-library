@@ -57,13 +57,14 @@ export function metaLine(i: Item): string {
     .join(' · ');
 }
 
-export function search(items: Item[], colls: Collection[], groupNames: Map<string, string>, pq: ParsedQuery): Result[] {
+export function search(items: Item[], colls: Collection[], groupNames: Map<string, string>, pq: ParsedQuery, promptOf: (i: Item) => string = (i) => i.prompt): Result[] {
   const { q, field, scope } = pq;
   if (!q) return [];
   const out: Result[] = [];
   for (const i of items) {
     const meta = metaLine(i);
-    const inPrompt = (scope === 'all' || scope === 'prompt') && i.prompt.toLowerCase().includes(q);
+    const prompt = promptOf(i);
+    const inPrompt = (scope === 'all' || scope === 'prompt') && prompt.toLowerCase().includes(q);
     const inNote = (scope === 'all' || scope === 'notes') && i.notes.toLowerCase().includes(q);
     const hay =
       field === 'seed' ? String(i.seed ?? '')
@@ -78,7 +79,7 @@ export function search(items: Item[], colls: Collection[], groupNames: Map<strin
     if (!(inPrompt || inNote || inMeta || inOther)) continue;
     out.push({
       item: i,
-      segs: segs(i.prompt || '(no prompt)', inPrompt ? q : ''),
+      segs: segs(prompt || '(no prompt)', inPrompt ? q : ''),
       noteSegs: inNote ? segs(i.notes, q) : null,
       metaSegs: segs(meta, inMeta ? q : '')
     });

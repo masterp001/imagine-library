@@ -18,7 +18,7 @@
   });
 
   const pq = $derived(parseQuery(dq, app.scope));
-  const results = $derived(search(app.visible, app.colls, new Map(), pq));
+  const results = $derived(search(app.visible, app.colls, new Map(), pq, (i) => app.promptOf(i).text));
   const MAX = 200;
   const recents = $derived(app.recents.length ? app.recents : SUGGEST);
 
