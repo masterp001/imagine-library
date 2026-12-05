@@ -4,6 +4,7 @@
   import IconButton from '../components/IconButton.svelte';
   import Media from '../components/Media.svelte';
   import { dateTime } from '../format';
+  import { sync } from '../sync.svelte';
   import { genLabel, inputsOf, mimeLabel, mimeOf, sourceOf } from '../views';
   import { fmtBytes, offline } from '../offline.svelte';
   import type { Item } from '../types';
@@ -27,6 +28,15 @@
   const convCount = $derived(it?.conv ? app.visible.filter((x) => x.conv === it.conv).length : 0);
   const gen = $derived(genLabel(it?.gen));
   const promptInfo = $derived(it ? app.promptOf(it) : { text: '', from: null });
+
+  // Fetch the full asset record (prompt, type, inputs) when Grok's data so far lacks it.
+  const checking = $derived(!!it && sync.available && sync.needsDetail(it));
+  $effect(() => {
+    const cur = it;
+    if (!cur || !sync.available || !sync.needsDetail(cur)) return;
+    const t = setTimeout(() => sync.details([cur.id], true), 400);
+    return () => clearTimeout(t);
+  });
   const itColls = $derived(it ? app.colls.filter((c) => it.colls.includes(c.id)) : []);
   const grokId = $derived(it ? (it.grokUrl.split('/').pop() ?? it.id) : '');
 
@@ -238,7 +248,7 @@
             </div>
           {:else}
             <div class="flex flex-col gap-1">
-              <div class="text-[19px] leading-[1.45] text-outline">No prompt in Grok's data</div>
+              <div class="text-[19px] leading-[1.45] text-outline">{checking ? 'Checking Grok for the prompt…' : "No prompt in Grok's data"}</div>
               <div class="text-[13px] leading-normal text-outline">
                 {it.kind === 'video' ? 'Probably made from an image without typing a prompt (preset mode).' : 'Probably an edit or remix without a typed prompt.'}
                 {inputIds.length ? '' : ' Live sync can link it to its source, whose prompt is then shown here.'}

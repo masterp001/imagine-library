@@ -52,6 +52,8 @@ export interface Item {
   response?: string | null;
   /** Generation type from mediaGenInput, e.g. textToImage, imageToImage, imageToVideo. */
   gen?: string | null;
+  /** When the full asset record (GET /rest/assets/<id>) was last fetched. */
+  detailAt?: number;
 }
 
 export interface Collection {

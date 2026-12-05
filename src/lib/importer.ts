@@ -180,7 +180,7 @@ function assetFrom(o: Obj, ctx: Ctx): ParsedAsset | null {
     w, h,
     createdAt: toTime(pick(o, ['createTime', 'createdAt', 'created_at', 'createTimestamp', 'timestamp', 'created'])) ?? ctx.time,
     model,
-    mode: str(pick(o, ['mode', 'imagineMode', 'style'])),
+    mode: str(g.mode) ?? str(pick(o, ['mode', 'imagineMode', 'style'])),
     seed,
     parent: str(pick(o, ['parentAssetId', 'parentPostId', 'sourceAssetId', 'originalAssetId', 'inputAssetId', 'imageAssetId'])),
     conversation: str(pick(o, ['sourceConversationId', 'conversationId', 'conversation_id'])) ?? ctx.conversation,

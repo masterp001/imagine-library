@@ -7,6 +7,7 @@
   import { sync } from '../sync.svelte';
 
   sync.init();
+  const missingDetails = $derived(sync.available ? sync.missingDetails().length : 0);
 
   let fileInput = $state<HTMLInputElement>();
   let confirmClear = $state(false);
@@ -76,6 +77,26 @@
         {/if}
         {#if sync.assetsNote && !sync.running}
           <div class="text-[13px] leading-normal text-on-variant">{sync.assetsNote}</div>
+        {/if}
+        {#if sync.detailsRunning}
+          <div class="flex items-center gap-3">
+            <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span class="text-[13px] text-on-variant">Asset details · {num(sync.detailsDone)} / {num(sync.detailsTotal)}</span>
+              <div class="h-1 overflow-hidden rounded-sm bg-outline-variant">
+                <div class="h-full bg-primary transition-[width] duration-200" style:width="{sync.detailsTotal ? Math.round((sync.detailsDone / sync.detailsTotal) * 100) : 0}%"></div>
+              </div>
+            </div>
+            <button type="button" onclick={() => sync.stopDetails()} class="h-9 rounded-[18px] border border-outline bg-transparent px-3.5 text-sm font-semibold text-on-variant">Stop</button>
+          </div>
+        {:else if missingDetails && !sync.running}
+          <button
+            type="button"
+            onclick={() => sync.details(sync.missingDetails().map((i) => i.id))}
+            class="flex h-11 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-semibold text-primary"
+          >
+            <Icon name="download" size={18} /><span>Fetch details for {num(missingDetails)} items</span>
+          </button>
+          <span class="-mt-2 text-xs leading-normal text-outline">Loads each asset's full record from Grok (prompt, type, inputs) — what grok.com/imagine/post shows. Items without a prompt come first.</span>
         {/if}
         <div class="flex gap-2">
           {#if !offline.grokIn}

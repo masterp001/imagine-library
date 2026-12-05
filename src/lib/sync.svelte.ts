@@ -4,6 +4,8 @@ import { desk } from './desktop';
 import { GrokSession } from './grokSession';
 import { fromPostList, parseExport, type ParsedAsset } from './importer';
 import { offline } from './offline.svelte';
+import type { Item } from './types';
+import { sourceOf } from './views';
 
 /**
  * Live sync with grok.com/imagine (Android + desktop app, needs the in-app sign-in).
@@ -255,6 +257,9 @@ class LiveSync {
       if (!quiet || added)
         app.say(added ? `Live sync · ${added} new${updated ? `, ${updated} updated` : ''}` : `Live sync · up to date${updated ? ` (${updated} updated)` : ''}`);
       if (added && offline.settings.auto) void offline.start();
+      // 3) Full records for items still missing prompt / type (capped per incremental run).
+      const need = this.missingDetails().slice(0, full ? undefined : 300).map((i) => i.id);
+      if (need.length) void this.details(need, quiet);
     } catch (e) {
       flush();
       const m = (e as Error).message;
@@ -304,6 +309,92 @@ class LiveSync {
       await sleep(page % 30 === 0 ? 5000 : 300);
     } while (token && !this.#stop);
     return `Asset list: ${seen.toLocaleString('en-US')} checked, ${gained.toLocaleString('en-US')} new or enriched`;
+  }
+
+  // ---------------- asset details: GET /rest/assets/<id> ----------------
+  // The full record of one asset (what grok.com/imagine/post/<id> loads): mediaGenInput
+  // with prompt, type, inputAssets, mode … which the export and lists may lack.
+
+  detailsRunning = $state(false);
+  detailsDone = $state(0);
+  detailsTotal = $state(0);
+  #detailStop = false;
+
+  /** Generated items whose full record hasn't been fetched yet. */
+  needsDetail(i: Item): boolean {
+    return !i.detailAt && !i.gen && sourceOf(i) !== 'upload';
+  }
+
+  /** Items needing details: no prompt first, then videos, then the rest (newest first). */
+  missingDetails(): Item[] {
+    const rank = (i: Item) => (!i.prompt.trim() ? 0 : i.kind === 'video' ? 1 : 2);
+    return app.items.filter((i) => this.needsDetail(i)).sort((a, b) => rank(a) - rank(b) || b.createdAt - a.createdAt);
+  }
+
+  async details(ids: string[], quiet = false): Promise<number> {
+    if (!this.available || this.detailsRunning || !ids.length) return 0;
+    this.detailsRunning = true;
+    this.#detailStop = false;
+    this.detailsDone = 0;
+    this.detailsTotal = ids.length;
+    const queue = [...ids];
+    let batch: ParsedAsset[] = [];
+    const checked: string[] = [];
+    let gained = 0, authFails = 0;
+    const flush = () => {
+      if (batch.length) app.mergeParsed(batch.splice(0), 'Asset details', false);
+      if (checked.length) {
+        const now = Date.now();
+        app.patch(checked.splice(0), () => ({ detailAt: now }));
+      }
+    };
+    const worker = async () => {
+      while (queue.length && !this.#detailStop) {
+        const id = queue.shift()!;
+        let res: { status: number; text: string };
+        try {
+          res = await request(`/rest/assets/${encodeURIComponent(id)}`, null, false, 'GET');
+        } catch {
+          this.detailsDone++;
+          continue;
+        }
+        if (res.status === 200) {
+          try {
+            const parsed = parseExport({ assets: [JSON.parse(res.text)] });
+            if (parsed.some((p) => p.gen || p.prompt)) gained++;
+            batch.push(...parsed);
+          } catch { /* not JSON: skip */ }
+          checked.push(id);
+          authFails = 0;
+        } else if (res.status === 404) {
+          checked.push(id);
+        } else if (res.status === 401 || res.status === 403) {
+          if (++authFails >= 5) {
+            this.#detailStop = true;
+            this.note = 'Grok refused asset details. Sign in again in the Offline tab.';
+          }
+        } else if (res.status === 429 || res.status === 503) {
+          queue.push(id);
+          await sleep(5000);
+          continue;
+        }
+        this.detailsDone++;
+        if (batch.length >= 100 || checked.length >= 100) flush();
+        await sleep(120);
+      }
+    };
+    try {
+      await Promise.all([worker(), worker(), worker()]);
+    } finally {
+      flush();
+      this.detailsRunning = false;
+    }
+    if (!quiet) app.say(`Asset details · ${gained} of ${this.detailsDone} enriched`);
+    return gained;
+  }
+
+  stopDetails() {
+    this.#detailStop = true;
   }
 
   stop() {

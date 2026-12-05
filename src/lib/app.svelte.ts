@@ -133,6 +133,7 @@ class App {
     for (const it of this.items) {
       void it.prompt, it.kind, it.w, it.h, it.createdAt, it.model, it.mode, it.seed, it.fav, it.rating, it.parent, it.variant;
       void it.notes, it.dur, it.mediaUrl, it.thumbUrl, it.thumbhash, it.rRated, it.hue, it.grokUrl, it.colls.length;
+      void it.source, it.mime, it.conv, it.convTitle, it.root, it.response, it.gen, it.detailAt, it.inputs?.length;
       for (const c of it.colls) void c;
     }
     read(this.colls);
@@ -358,7 +359,7 @@ class App {
 
   // ================= import =================
   /** Merge parsed assets into the library (import and live sync). */
-  mergeParsed(parsed: ParsedAsset[], source: string) {
+  mergeParsed(parsed: ParsedAsset[], source: string, record = true) {
     const base = this.demo ? [] : ($state.snapshot(this.items) as Item[]);
     if (this.demo) {
       this.colls = [];
@@ -366,8 +367,10 @@ class App {
     }
     const { items, added, updated } = mergeIntoLibrary(base, parsed);
     this.items = items;
-    this.lastImport = Date.now();
-    this.history = [{ at: this.lastImport, added, updated, source }, ...this.history].slice(0, 20);
+    if (record) {
+      this.lastImport = Date.now();
+      this.history = [{ at: this.lastImport, added, updated, source }, ...this.history].slice(0, 20);
+    }
     return { added, updated };
   }
 
