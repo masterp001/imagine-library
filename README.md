@@ -154,7 +154,6 @@ then works with no connection at all.
   *Add items* (opens the library in select mode), select items → Remove / Move to / Add to,
   *Merge into…* another collection. In the overview, long-press collections → **Merge**
   (the first selected one is kept, notes are combined) or Delete
-- Settings → Display → *Show all thumbnails unblurred* turns off the blur on R-rated items
 - Detail: real image/video, favorite, 5-star rating, notes (searchable), chain, variations,
   collections, metadata with copy, Open/Remix in Grok (Remix copies the prompt first)
 - Search with highlights, scopes (All / Prompt / Notes / Metadata) and field filters:

@@ -93,8 +93,6 @@ export interface Settings {
   tileSize?: number;
   /** Library shows only items that aren't in any collection yet. */
   hideCollected?: boolean;
-  /** Show R-rated thumbnails without the blur. */
-  unblur?: boolean;
 }
 
 export interface Persisted {

@@ -211,8 +211,7 @@
       <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Display</span>
       <div class="rounded-3xl bg-surface-1 py-1">
         <Toggle label="Stream media from Grok" sub="For items not downloaded yet. Off saves data" on={app.settings.loadMedia} onchange={(v) => (app.settings.loadMedia = v)} />
-        <Toggle label="Hide R-rated" sub="Otherwise shown blurred in the grid" on={app.settings.hideRRated} onchange={(v) => (app.settings.hideRRated = v)} />
-        <Toggle label="Show all thumbnails unblurred" sub="No blur on R-rated items" on={!!app.settings.unblur} onchange={(v) => (app.settings.unblur = v)} />
+        <Toggle label="Hide R-rated" sub="Leave R-rated items out of the library" on={app.settings.hideRRated} onchange={(v) => (app.settings.hideRRated = v)} />
       </div>
     </div>
 

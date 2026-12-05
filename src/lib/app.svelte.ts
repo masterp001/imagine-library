@@ -37,7 +37,7 @@ function toLite(it: Item): Lite {
   } as Lite;
 }
 
-const DEFAULT_SETTINGS: Settings = { layout: 'masonry', hideRRated: false, loadMedia: true, view: 'date', newestFirst: true, tileSize: 160, hideCollected: false, unblur: false };
+const DEFAULT_SETTINGS: Settings = { layout: 'masonry', hideRRated: false, loadMedia: true, view: 'date', newestFirst: true, tileSize: 160, hideCollected: false };
 
 class App {
   // ---- persisted ----
