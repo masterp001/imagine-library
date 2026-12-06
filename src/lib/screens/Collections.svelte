@@ -5,7 +5,28 @@
   import Media from '../components/Media.svelte';
   import { EMPTY_STRIPE } from '../format';
 
-  const mine = $derived(app.colls.map((c) => ({ ...c, its: app.collItems(c.id) })));
+  // Rendered in steps: auto-grouping can create thousands of collections (4 thumbnails each).
+  const STEP = 48;
+  let limit = $state(STEP);
+  const mine = $derived(app.colls.slice(0, limit).map((c) => ({ ...c, its: app.collItems(c.id) })));
+  let sentinel = $state<HTMLDivElement>();
+  $effect(() => {
+    if (!sentinel) return;
+    const io = new IntersectionObserver(
+      (e) => {
+        if (!e[0].isIntersecting || limit >= app.colls.length) return;
+        limit += STEP;
+        requestAnimationFrame(() => {
+          if (!sentinel) return;
+          io.unobserve(sentinel);
+          io.observe(sentinel);
+        });
+      },
+      { rootMargin: '600px' }
+    );
+    io.observe(sentinel);
+    return () => io.disconnect();
+  });
   const selecting = $derived(app.selecting && app.screen === 'collections');
 
   function create() {
@@ -57,14 +78,14 @@
   {:else}
     <div class="flex flex-none items-center py-2 pr-1 pl-4">
       <h1 class="m-0 flex-1 text-[22px] font-semibold tracking-[-0.01em]">Collections</h1>
-      {#if mine.length > 1}
+      {#if app.colls.length > 1}
         <IconButton icon="checklist" label="Select collections" onclick={() => app.startSelect()} />
       {/if}
     </div>
   {/if}
   <div class="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-4 pb-[calc(190px+env(safe-area-inset-bottom))] lg:pb-12">
     <div class="flex flex-col gap-3">
-      {#if !selecting}<span class="text-sm font-medium text-on-variant">Yours · long-press to select and merge</span>{/if}
+      {#if !selecting}<span class="text-sm font-medium text-on-variant">{app.colls.length} collections · long-press to select and merge</span>{/if}
       {#if mine.length}
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
           {#each mine as c (c.id)}
@@ -105,6 +126,7 @@
             </button>
           {/each}
         </div>
+        {#if limit < app.colls.length}<div bind:this={sentinel} class="h-10"></div>{/if}
       {:else}
         <div class="rounded-3xl bg-surface-1 px-5 py-6 text-sm text-outline">
           No collections yet. Long-press tiles in the library to select them, then tap <b class="text-on-variant">Group</b>.

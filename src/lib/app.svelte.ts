@@ -16,6 +16,19 @@ interface NavExtra extends Partial<Frame> {
   seq?: string[];
 }
 
+/**
+ * Plain copy of an item for storage: own fields read once, nested values (colls, inputs,
+ * gen …) copied via JSON. Much cheaper than a generic deep snapshot of ~14k proxies.
+ */
+function plainItem(it: Item): Item {
+  const o: Record<string, unknown> = {};
+  for (const k of Object.keys(it)) {
+    const v = (it as unknown as Record<string, unknown>)[k];
+    o[k] = v !== null && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v;
+  }
+  return o as unknown as Item;
+}
+
 export type Lite = Item & { ref: Item };
 function toLite(it: Item): Lite {
   return {
@@ -301,11 +314,16 @@ class App {
     return this.#fullSave || this.#dirtyMeta || this.#dirtyOrder || this.#dirtyBuckets.size > 0;
   }
 
-  #write() {
-    if (!this.#dirty) return;
+  /**
+   * Write pending changes. Settings / collections / order go at once (small); item buckets
+   * are written a few at a time in idle periods, so a change touching every item (e.g.
+   * auto-grouping) doesn't freeze the app. `now` (closing / backgrounding) writes all at once.
+   */
+  #queue: number[] = [];
+  #writing = false;
+  #write(now = false) {
+    if (!this.#dirty && !this.#queue.length) return;
     const full = this.#fullSave;
-    const buckets = new Map<number, Item[]>();
-    for (const n of full ? this.#buckets.keys() : this.#dirtyBuckets) buckets.set(n, $state.snapshot(this.#buckets[n]) as Item[]);
     const meta: db.Meta | undefined =
       full || this.#dirtyMeta
         ? ($state.snapshot({
@@ -318,29 +336,52 @@ class App {
             demo: this.demo
           }) as db.Meta)
         : undefined;
-    const order = full || this.#dirtyOrder ? this.items.map((i) => i.id) : undefined;
+    const order = full || this.#dirtyOrder ? untrack(() => this.items.map((i) => i.id)) : undefined;
+    const add = full ? [...this.#buckets.keys()] : [...this.#dirtyBuckets];
+    this.#queue = [...new Set([...this.#queue, ...add])];
     this.#dirtyBuckets.clear();
     this.#dirtyMeta = this.#dirtyOrder = this.#fullSave = false;
-    const done = db.save({ meta, order, buckets });
-    if (full && this.#migrated) {
-      this.#migrated = false;
-      done.then(() => db.dropV1());
+    const dropV1 = full && this.#migrated;
+    if (dropV1) this.#migrated = false;
+    if (meta || order) void db.save({ meta, order });
+
+    const step = (deadline?: IdleDeadline) => {
+      if (!this.#queue.length) return void (this.#writing = false); // drained by a flush meanwhile
+      const buckets = new Map<number, Item[]>();
+      do {
+        const n = this.#queue.shift()!;
+        buckets.set(n, untrack(() => this.#buckets[n].map(plainItem)));
+      } while (this.#queue.length && (now || (deadline && deadline.timeRemaining() > 6)));
+      const done = db.save({ buckets });
+      if (this.#queue.length) {
+        if ('requestIdleCallback' in window) requestIdleCallback(step, { timeout: 1000 });
+        else setTimeout(step, 30);
+      } else {
+        this.#writing = false;
+        if (dropV1) done.then(() => db.dropV1());
+      }
+    };
+    if (!this.#queue.length) return;
+    if (now) {
+      step();
+      return;
     }
+    if (this.#writing) return; // the running chain picks up the new buckets
+    this.#writing = true;
+    if ('requestIdleCallback' in window) requestIdleCallback(step, { timeout: 1000 });
+    else step();
   }
 
   flushSave() {
     clearTimeout(this.#saveTimer);
-    this.#write();
+    this.#write(true);
   }
 
   scheduleSave() {
     if (!this.ready) return;
     clearTimeout(this.#saveTimer);
     // Write only after things settle, so taps stay instant.
-    this.#saveTimer = setTimeout(() => {
-      if ('requestIdleCallback' in window) requestIdleCallback(() => this.#write(), { timeout: 2000 });
-      else this.#write();
-    }, 600);
+    this.#saveTimer = setTimeout(() => this.#write(), 600);
   }
 
   loadDemo(announce = true) {
@@ -559,8 +600,21 @@ class App {
     for (const it of this.items) if (set.has(it.id)) Object.assign(it, fn(it));
   }
 
+  /** Collection id → name (plain map: lookups without walking the reactive list). */
+  collNames = $derived(new Map(this.colls.map((c) => [c.id, c.name])));
+
+  /** Collection id → its visible items (library order). One pass for all collections. */
+  members = $derived.by(() => {
+    const lite = this.lite;
+    return this.scan(() => {
+      const m = new Map<string, Item[]>();
+      for (const l of lite) for (const c of l.ref.colls) (m.get(c) ?? m.set(c, []).get(c)!).push(l.ref);
+      return m;
+    }, 'coll');
+  });
+
   collItems(id: string): Item[] {
-    return this.visible.filter((i) => i.colls.includes(id));
+    return this.members.get(id) ?? [];
   }
 
   newCollection(name: string, ids: string[] = []): string {
@@ -621,11 +675,21 @@ class App {
   }
 
   // ---------- auto-grouping of conversations ----------
+  grouping = $state(false);
   setAutoGroup(on: boolean) {
     this.settings.autoGroupConv = on;
-    if (!on) return;
-    const r = this.autoGroupNow();
-    this.say(r.created || r.added ? `Grouped ${r.created} conversation${r.created === 1 ? '' : 's'} · ${r.added} items` : 'No conversations with 2+ items to group yet');
+    if (!on || this.grouping) return;
+    // Show that it's working before the (for thousands of conversations, noticeable) work runs.
+    this.grouping = true;
+    this.say('Grouping conversations…');
+    setTimeout(() => {
+      try {
+        const r = this.autoGroupNow();
+        this.say(r.created || r.added ? `Grouped ${r.created} conversation${r.created === 1 ? '' : 's'} · ${r.added} items` : 'No conversations with 2+ items to group yet');
+      } finally {
+        this.grouping = false;
+      }
+    }, 60);
   }
 
   #autoTimer: ReturnType<typeof setTimeout> | undefined;
@@ -657,26 +721,40 @@ class App {
     });
     const skip = new Set(this.settings.autoSkip ?? []);
     const owner = new Map<string, string>();
-    for (const c of this.colls) for (const v of c.convs ?? []) if (!owner.has(v)) owner.set(v, c.id);
+    const removedIn = new Map<string, Set<string>>();
+    for (const c of this.colls) {
+      for (const v of c.convs ?? []) if (!owner.has(v)) owner.set(v, c.id);
+      if (c.removed?.length) removedIn.set(c.id, new Set(c.removed));
+    }
     const fresh: Collection[] = [];
-    const adds = new Map<string, string[]>();
-    let n = 0;
+    // item id → collections to add; applied in one pass at the end (a pass per collection
+    // over ~14k items made this hang with thousands of conversations).
+    const extra = new Map<string, string[]>();
+    const base = Date.now();
+    let n = 0, added = 0;
     for (const [conv, g] of byConv) {
       let id = owner.get(conv);
       if (!id) {
         if (g.ids.length < 2 || skip.has(conv)) continue;
-        id = 'c' + (Date.now() + n++).toString(36) + Math.random().toString(36).slice(2, 5);
+        id = 'c' + (base + n++).toString(36) + Math.random().toString(36).slice(2, 6);
+        owner.set(conv, id);
         fresh.push({ id, name: g.title || `Conversation ${conv.slice(0, 8)}`, convs: [conv] });
       }
-      const removed = new Set(this.colls.find((c) => c.id === id)?.removed ?? []);
-      const missing = g.ids.filter((x, i) => !g.colls[i].includes(id!) && !removed.has(x));
-      if (missing.length) adds.set(id, [...(adds.get(id) ?? []), ...missing]);
+      const removed = removedIn.get(id);
+      for (let i = 0; i < g.ids.length; i++) {
+        const x = g.ids[i];
+        if (g.colls[i].includes(id) || removed?.has(x)) continue;
+        (extra.get(x) ?? extra.set(x, []).get(x)!).push(id);
+        added++;
+      }
     }
     if (fresh.length) this.colls = [...this.colls, ...fresh];
-    let added = 0;
-    for (const [id, ids] of adds) {
-      this.addToCollection(id, ids);
-      added += ids.length;
+    if (extra.size) {
+      const byId = this.byId;
+      for (const [x, cs] of extra) {
+        const it = byId.get(x);
+        if (it) it.colls = [...new Set([...it.colls, ...cs])];
+      }
     }
     return { created: fresh.length, added };
   }
@@ -688,10 +766,11 @@ class App {
    */
   mergeCollections(target: string, sources: string[]): number {
     const src = new Set(sources.filter((s) => s !== target));
+    let count = 0;
     if (!src.size || !this.colls.some((c) => c.id === target)) return this.collItems(target).length;
     for (const it of this.items) {
-      if (!it.colls.some((c) => src.has(c))) continue;
-      it.colls = [...new Set([...it.colls.filter((c) => !src.has(c)), target])];
+      if (it.colls.some((c) => src.has(c))) it.colls = [...new Set([...it.colls.filter((c) => !src.has(c)), target])];
+      if (it.colls.includes(target)) count++;
     }
     const t = this.colls.find((c) => c.id === target)!;
     const srcColls = this.colls.filter((c) => src.has(c.id));
@@ -702,7 +781,7 @@ class App {
     const notes = [t.note, ...this.colls.filter((c) => src.has(c.id)).map((c) => (c.note ? `${c.name}: ${c.note}` : ''))].filter(Boolean);
     if (notes.length) t.note = notes.join('\n\n');
     this.colls = this.colls.filter((c) => !src.has(c.id));
-    return this.collItems(target).length;
+    return count;
   }
 
   addRecent(q: string) {

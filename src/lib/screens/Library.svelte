@@ -131,7 +131,7 @@
 
   /** Collections that already hold every item of the rendered groups. */
   const groupColls = $derived.by(() => {
-    const keys = groups.map((g) => g.key), by = groupById;
+    const keys = groups.map((g) => g.key), by = groupById, names = app.collNames;
     return app.scan(() => {
       const m = new Map<string, string[]>();
       for (const k of keys) {
@@ -142,8 +142,8 @@
           const c = items[i].ref.colls;
           common = new Set([...common].filter((x) => c.includes(x)));
         }
-        const names = app.colls.filter((c) => common.has(c.id)).map((c) => c.name);
-        if (names.length) m.set(k, names);
+        const found = [...common].map((c) => names.get(c)).filter((x): x is string => !!x);
+        if (found.length) m.set(k, found);
       }
       return m;
     }, 'coll');
@@ -396,7 +396,7 @@
             style:background={app.settings.autoGroupConv ? 'var(--color-secondary-container)' : 'var(--color-surface-2)'}
             style:color={app.settings.autoGroupConv ? 'var(--color-on-secondary-container)' : 'var(--color-on-variant)'}
           >
-            <Icon name={app.settings.autoGroupConv ? 'check' : 'auto_awesome_motion'} size={16} />Auto-group
+            <Icon name={app.grouping ? 'hourglass_empty' : app.settings.autoGroupConv ? 'check' : 'auto_awesome_motion'} size={16} />{app.grouping ? 'Grouping…' : 'Auto-group'}
           </button>
         </div>
       {/if}

@@ -15,8 +15,9 @@
   const active = $derived(Object.entries(offline.active));
   const errs = $derived(Object.entries(offline.errors).slice(0, 30));
 
+  let allColls = $state(false);
   const colls = $derived(
-    app.colls.map((c) => {
+    (allColls ? app.colls : app.colls.slice(0, 20)).map((c) => {
       const its = app.collItems(c.id);
       const can = offline.eligible(its);
       return { ...c, its, can: can.length, have: can.filter((i) => offline.files[i.id]).length };
@@ -178,6 +179,11 @@
               </button>
             </div>
           {/each}
+          {#if !allColls && app.colls.length > 20}
+            <button type="button" onclick={() => (allColls = true)} class="mx-4 my-1.5 h-9 rounded-[18px] border-0 bg-surface-2 text-[13px] font-medium text-primary">
+              Show all {app.colls.length} collections
+            </button>
+          {/if}
         </div>
         <span class="px-1 pt-1 text-xs leading-normal text-outline">
           <Icon name="download_2" size={13} /> saves a copy to {offline.desktop ? 'a folder you pick, as <folder>/<collection>' : offline.native ? 'Documents/Imagine Library/<collection> — visible in your Files app' : 'your Downloads'}.

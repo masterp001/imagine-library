@@ -175,8 +175,20 @@
 
   const bulk = $derived(app.screen === 'collections' ? collsBulk : app.screen === 'collection' ? inCollBulk : libBulk);
 
+  // Collection lists in sheets: with many (auto-grouped) collections, search + show the
+  // first 50 matches instead of rendering hundreds of rows with thumbnails.
+  const LIST_MAX = 50;
+  let collQuery = $state('');
+  $effect(() => {
+    if (app.sheet || app.picker) collQuery = '';
+  });
+  const matches = (name: string) => !collQuery.trim() || name.toLowerCase().includes(collQuery.trim().toLowerCase());
+  const pickAll = $derived(app.picker ? app.colls.filter((c) => !app.picker!.exclude.includes(c.id) && matches(c.name)) : []);
   const pickColls = $derived(
-    app.picker ? app.colls.filter((c) => !app.picker!.exclude.includes(c.id)).map((c) => { const its = app.collItems(c.id); return { ...c, count: its.length, first: its[0] }; }) : []
+    pickAll.slice(0, LIST_MAX).map((c) => {
+      const its = app.collItems(c.id);
+      return { ...c, count: its.length, first: its[0] };
+    })
   );
   function pick(id: string) {
     app.picker?.run(id);
@@ -185,8 +197,9 @@
     pick(app.newCollection(app.picker?.newName?.trim() || `Collection ${app.colls.length + 1}`));
   }
 
+  const sheetAll = $derived(app.sheet ? app.colls.filter((c) => matches(c.name)) : []);
   const sheetColls = $derived(
-    app.colls.map((c) => {
+    sheetAll.slice(0, LIST_MAX).map((c) => {
       const its = app.collItems(c.id);
       const all = sel.length > 0 && sel.every((id) => app.byId.get(id)?.colls.includes(c.id));
       return { ...c, count: its.length, first: its[0], all };
@@ -302,6 +315,7 @@
   {#if app.sheet}
     <Sheet onclose={() => app.back()}>
       <div class="px-6 pb-3 text-xl font-semibold">{sel.length === 1 ? 'Add to collection' : `Add ${sel.length} to collection`}</div>
+      {@render collSearch(sheetAll.length)}
       {#each sheetColls as c (c.id)}
         <button
           type="button"
@@ -332,9 +346,24 @@
     </Sheet>
   {/if}
 
+  {#snippet collSearch(total: number)}
+    {#if app.colls.length > 12}
+      <div class="px-6 pb-2">
+        <input
+          type="search"
+          bind:value={collQuery}
+          placeholder="Search {app.colls.length} collections"
+          class="h-10 w-full rounded-[20px] border-0 bg-surface-2 px-4 text-sm text-on-surface outline-none select-text placeholder:text-outline"
+        />
+        {#if total > LIST_MAX}<div class="px-1 pt-1.5 text-xs text-outline">Showing {LIST_MAX} of {total} – search to narrow</div>{/if}
+      </div>
+    {/if}
+  {/snippet}
+
   {#if app.picker}
     <Sheet onclose={() => app.back()}>
       <div class="px-6 pb-3 text-xl font-semibold">{app.picker.title}</div>
+      {@render collSearch(pickAll.length)}
       {#each pickColls as c (c.id)}
         <button type="button" onclick={() => pick(c.id)} class="state-layer flex items-center gap-3.5 border-0 bg-transparent px-6 py-2 text-left text-on-surface">
           <div class="relative h-11 w-11 flex-none overflow-hidden rounded-xl" style:background={EMPTY_STRIPE}>

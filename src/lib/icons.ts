@@ -70,6 +70,7 @@ export const ICONS = {
   drive_file_move: 0xe675,
   do_not_disturb_on: 0xe15c,
   auto_awesome_motion: 0xe661,
+  hourglass_empty: 0xe88b,
 } as const;
 
 export type IconName = keyof typeof ICONS;
