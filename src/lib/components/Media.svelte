@@ -3,6 +3,11 @@
   import { stripe } from '../format';
   import { offline } from '../offline.svelte';
   import type { Item } from '../types';
+  import { Capacitor } from '@capacitor/core';
+
+  // On Android, grid tiles ask the native side for a scaled-down copy (cached on the device)
+  // instead of decoding the full Grok image. Width in device pixels, in 256 px steps.
+  const ANDROID = Capacitor.getPlatform() === 'android';
 
   /**
    * Shows the real asset when possible, over the striped placeholder from the design
@@ -19,14 +24,21 @@
   const local = $derived(offline.files[item.id] ? { file: offline.src(item, true), thumb: offline.files[item.id].thumb ? offline.src(item, false) : null } : null);
   const net = $derived(app.settings.loadMedia && !failed);
 
+  const thumbW = $derived.by(() => {
+    const ratio = Math.min(2, Math.max(0.5, item.w / item.h || 1));
+    const px = (app.settings.tileSize ?? 160) * ratio * (globalThis.devicePixelRatio || 2);
+    return Math.min(1536, Math.max(256, Math.ceil(px / 256) * 256));
+  });
+  const small = (url: string | null) => (ANDROID && url && url.includes('assets.grok.com') ? `${url}${url.includes('?') ? '&' : '?'}il-thumb=${thumbW}` : url);
+
   const src = $derived.by(() => {
     if (local && !failed) {
       if (item.kind === 'image') return full ? local.file : (local.thumb ?? local.file);
       return full ? null : local.thumb;
     }
     if (!net) return null;
-    if (item.kind === 'image') return full ? (item.mediaUrl ?? item.thumbUrl) : (item.thumbUrl ?? item.mediaUrl);
-    return item.thumbUrl;
+    if (item.kind === 'image') return full ? (item.mediaUrl ?? item.thumbUrl) : small(item.thumbUrl ?? item.mediaUrl);
+    return full ? item.thumbUrl : small(item.thumbUrl);
   });
   const videoSrc = $derived.by(() => {
     if (item.kind !== 'video' || failed) return null;

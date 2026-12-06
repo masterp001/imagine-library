@@ -61,6 +61,10 @@ export interface Collection {
   name: string;
   /** Free text, e.g. what this scene is about / where to take it next. */
   note?: string;
+  /** Grok conversations whose items belong here (auto-grouping adds new ones). */
+  convs?: string[];
+  /** Items taken out by hand: auto-grouping won't add them again. */
+  removed?: string[];
 }
 
 /** "Pick a collection" sheet (move / merge into / add to). */
@@ -87,14 +91,18 @@ export interface Settings {
   showSmartStrip?: boolean;
   hideRRated: boolean;
   loadMedia: boolean;
-  /** Library view: by date, session, conversation or generation chain. */
-  view: 'date' | 'session' | 'conversation' | 'chain';
+  /** Library view: by date, conversation, generation chain, or grouped (collections as stacks). */
+  view: 'date' | 'conversation' | 'chain' | 'grouped';
   /** Sort direction for all views. */
   newestFirst: boolean;
   /** Tile height in px for the library / collection grids. */
   tileSize?: number;
   /** Library shows only items that aren't in any collection yet. */
   hideCollected?: boolean;
+  /** A collection per conversation (2+ items); new items of it join automatically. */
+  autoGroupConv?: boolean;
+  /** Conversations whose auto collection was deleted: not created again. */
+  autoSkip?: string[];
 }
 
 export interface Persisted {

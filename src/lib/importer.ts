@@ -385,12 +385,17 @@ function hueFor(id: string): number {
  * Merge parsed assets into the existing library. User data (favorites,
  * ratings, notes, collections) on existing items is kept.
  */
-export function mergeIntoLibrary(existing: Item[], parsed: ParsedAsset[]): { items: Item[]; added: number; updated: number } {
+/**
+ * Merge parsed assets into `existing`. `known` = ids of the whole library (when `existing`
+ * is only the affected part of it), used to accept parent links.
+ */
+export function mergeIntoLibrary(existing: Item[], parsed: ParsedAsset[], known?: Set<string>): { items: Item[]; added: number; updated: number } {
   const byId = new Map(existing.map((i) => [i.id, i]));
   let added = 0, updated = 0;
   const now = Date.now();
 
   const ids = new Set(parsed.map((p) => p.id).concat(existing.map((e) => e.id)));
+  if (known) for (const id of known) ids.add(id);
 
   for (const p of parsed) {
     // Only links that come from the data itself; no guessing.

@@ -48,7 +48,7 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
   <div class="flex-none px-5 py-3">
-    <h1 class="m-0 text-[30px] font-semibold tracking-[-0.02em]">Offline</h1>
+    <h1 class="m-0 text-[22px] font-semibold tracking-[-0.01em]">Offline</h1>
   </div>
   <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
     <!-- status -->

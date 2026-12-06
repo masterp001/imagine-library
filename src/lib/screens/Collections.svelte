@@ -55,8 +55,8 @@
       </button>
     </div>
   {:else}
-    <div class="flex flex-none items-center px-5 py-3 pr-2">
-      <h1 class="m-0 flex-1 text-[30px] font-semibold tracking-[-0.02em]">Collections</h1>
+    <div class="flex flex-none items-center py-2 pr-1 pl-4">
+      <h1 class="m-0 flex-1 text-[22px] font-semibold tracking-[-0.01em]">Collections</h1>
       {#if mine.length > 1}
         <IconButton icon="checklist" label="Select collections" onclick={() => app.startSelect()} />
       {/if}

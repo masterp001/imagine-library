@@ -8,10 +8,10 @@
   import { findGroup } from '../views';
 
   const view = $derived.by(() => {
-    // Session / conversation / chain opened from the detail view (read-only).
-    if (/^(s|c|ch):/.test(app.coll)) {
+    // Conversation / chain opened from the detail view (read-only).
+    if (/^(c|ch):/.test(app.coll)) {
       const g = findGroup(app.visible, app.coll);
-      const kind = app.coll.startsWith('s:') ? 'Session' : app.coll.startsWith('ch:') ? 'Chain' : 'Conversation';
+      const kind = app.coll.startsWith('ch:') ? 'Chain' : 'Conversation';
       return { smart: true, name: g?.title ?? kind, kw: [] as string[], its: g?.items ?? [], sub: `${kind} · ${g?.sub ?? 'no items'}` };
     }
     const c = app.colls.find((x) => x.id === app.coll);
@@ -154,13 +154,13 @@
           use:focus
           onblur={commitRename}
           onkeydown={(e) => e.key === 'Enter' && commitRename()}
-          class="w-full rounded-xl border-0 bg-surface-2 px-2 py-1 text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-on-surface outline-none"
+          class="w-full rounded-xl border-0 bg-surface-2 px-2 py-1 text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-on-surface outline-none"
         />
       {:else}
         <button
           type="button"
           onclick={startRename}
-          class="flex items-center gap-2 border-0 bg-transparent p-0 text-left text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-on-surface"
+          class="flex items-center gap-2 border-0 bg-transparent p-0 text-left text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-on-surface"
           class:cursor-default={view.smart}
           aria-label={view.smart ? undefined : `Rename “${view.name}”`}
         >

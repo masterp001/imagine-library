@@ -24,7 +24,7 @@ public class MainActivity extends BridgeActivity {
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                     if (GrokAssets.HOST.equals(request.getUrl().getHost()) && "GET".equalsIgnoreCase(request.getMethod())) {
-                        WebResourceResponse r = GrokAssets.fetch(request);
+                        WebResourceResponse r = GrokAssets.fetch(MainActivity.this, request);
                         if (r != null) return r;
                     }
                     return super.shouldInterceptRequest(view, request);

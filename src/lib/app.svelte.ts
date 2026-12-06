@@ -1,4 +1,4 @@
-import { chains, inheritedPrompt, inputsOf, sessions } from './views';
+import { chains, inheritedPrompt, inputsOf, sortByTime } from './views';
 import * as db from './db';
 import { untrack } from 'svelte';
 import { DEMO_COLLS, demoItems } from './demo';
@@ -30,6 +30,7 @@ function toLite(it: Item): Lite {
     convTitle: it.convTitle,
     inputs: it.inputs ? [...it.inputs] : undefined,
     parent: it.parent,
+    response: it.response,
     root: it.root,
     w: it.w,
     h: it.h,
@@ -82,44 +83,44 @@ class App {
 
   // ---- derived ----
   visible = $derived(this.settings.hideRRated ? this.items.filter((i) => !i.rRated) : this.items);
-  byId = $derived(new Map(this.items.map((i) => [i.id, i])));
+  // Lookup maps are built from plain data (ids never change; `lite` holds the link fields),
+  // so they don't register a dependency per item and are cheap to rebuild.
+  byId = $derived.by(() => {
+    const items = this.items;
+    return untrack(() => new Map(items.map((i) => [i.id, i])));
+  });
   /** id → items generated from it (inputAssets / parent). */
   usedBy = $derived.by(() => {
-    const m = new Map<string, Item[]>();
-    for (const it of this.items) for (const src of inputsOf(it)) (m.get(src) ?? m.set(src, []).get(src)!).push(it);
-    for (const l of m.values()) l.sort((a, b) => a.createdAt - b.createdAt);
-    return m;
+    const m = new Map<string, Lite[]>();
+    for (const l of this.lite) for (const src of inputsOf(l)) (m.get(src) ?? m.set(src, []).get(src)!).push(l);
+    const out = new Map<string, Item[]>();
+    for (const [k, l] of m) out.set(k, (sortByTime(l, false) as Lite[]).map((x) => x.ref));
+    return out;
   });
   /** Own prompt, or the prompt of the nearest source asset when Grok stored none. */
   promptOf(it: Item) {
     return inheritedPrompt(it, this.byId);
   }
 
-  /** id → session key / chain key, for "open this session / chain" from the detail view. */
+  /** id → chain key, for "open this chain" from the detail view. */
   index = $derived.by(() => {
-    const session = new Map<string, string>(), chain = new Map<string, string>();
-    const sessionSize = new Map<string, number>(), chainSize = new Map<string, number>();
-    for (const s of sessions(this.visible)) {
-      const k = 's:' + s[0].createdAt;
-      sessionSize.set(k, s.length);
-      for (const it of s) session.set(it.id, k);
-    }
-    for (const c of chains(this.visible)) {
+    const chain = new Map<string, string>(), chainSize = new Map<string, number>();
+    for (const c of chains(this.lite)) {
       const k = 'ch:' + c.items[0].id;
       chainSize.set(k, c.items.length);
       for (const it of c.items) chain.set(it.id, k);
     }
-    return { session, chain, sessionSize, chainSize };
+    return { chain, chainSize };
   });
   /** responseId → items of that request; conversation id → number of visible items. */
   byResponse = $derived.by(() => {
     const m = new Map<string, Item[]>();
-    for (const it of this.items) if (it.response) (m.get(it.response) ?? m.set(it.response, []).get(it.response)!).push(it);
+    for (const l of this.lite) if (l.response) (m.get(l.response) ?? m.set(l.response, []).get(l.response)!).push(l.ref);
     return m;
   });
   convSize = $derived.by(() => {
     const m = new Map<string, number>();
-    for (const it of this.visible) if (it.conv) m.set(it.conv, (m.get(it.conv) ?? 0) + 1);
+    for (const l of this.lite) if (l.conv) m.set(l.conv, (m.get(l.conv) ?? 0) + 1);
     return m;
   });
 
@@ -151,6 +152,10 @@ class App {
     }
     this.ready = true;
     this.#startPersistence();
+    // Build the lookup maps the detail view needs while the app is idle, not on the first tap.
+    const warm = () => void (this.lite, this.index, this.usedBy, this.byResponse, this.convSize);
+    if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 4000 });
+    else setTimeout(warm, 1500);
     if (loaded?.migrated) this.scheduleSave();
     window.addEventListener('popstate', this.#onPop);
     (window as unknown as { ilBack?: () => boolean }).ilBack = () => this.hardwareBack();
@@ -231,15 +236,27 @@ class App {
       });
     };
     $effect.root(() => {
+      // Per bucket: the same array as before unless its members changed, so adding a few
+      // items (sync) only wakes the watchers of the buckets they land in.
+      const lists: (() => Item[])[] = [];
+      for (let n = 0; n < db.BUCKETS; n++) {
+        let prev: Item[] = [];
+        const list = $derived.by(() => {
+          const next = this.#buckets[n];
+          if (next.length === prev.length && next.every((it, i) => it === prev[i])) return prev;
+          return (prev = next);
+        });
+        lists.push(() => list);
+      }
       for (let n = 0; n < db.BUCKETS; n++)
         watch(
           () => {
-            for (const it of this.#buckets[n]) readItem(it);
+            for (const it of lists[n]()) readItem(it);
           },
           () => this.#dirtyBuckets.add(n)
         );
       for (let n = 0; n < db.BUCKETS; n++) {
-        const bucket = () => this.#buckets[n];
+        const bucket = lists[n];
         watch(
           () => {
             for (const it of bucket()) {
@@ -564,6 +581,9 @@ class App {
 
   deleteCollections(ids: string[]) {
     const drop = new Set(ids);
+    // Deleted on purpose: auto-grouping must not bring these conversations back.
+    const skip = this.colls.filter((c) => drop.has(c.id)).flatMap((c) => c.convs ?? []);
+    if (skip.length) this.settings.autoSkip = [...new Set([...(this.settings.autoSkip ?? []), ...skip])];
     this.colls = this.colls.filter((c) => !drop.has(c.id));
     for (const it of this.items) if (it.colls.some((c) => drop.has(c))) it.colls = it.colls.filter((c) => !drop.has(c));
   }
@@ -579,11 +599,86 @@ class App {
 
   removeFromCollection(id: string, ids: string[]) {
     this.patch(ids, (i) => ({ colls: i.colls.filter((c) => c !== id) }));
+    this.#rememberRemoved(id, ids);
   }
 
   /** Items leave `from` and land in `to`. */
   moveItems(from: string, to: string, ids: string[]) {
     this.patch(ids, (i) => ({ colls: [...new Set([...i.colls.filter((c) => c !== from), to])] }));
+    this.#rememberRemoved(from, ids);
+  }
+
+  #rememberRemoved(id: string, ids: string[]) {
+    const c = this.colls.find((x) => x.id === id);
+    if (c?.convs?.length) c.removed = [...new Set([...(c.removed ?? []), ...ids])];
+  }
+
+  /** Link a conversation to a collection (Group button in the conversation view). */
+  linkConversation(id: string, conv: string) {
+    const c = this.colls.find((x) => x.id === id);
+    if (c && !(c.convs ?? []).includes(conv)) c.convs = [...(c.convs ?? []), conv];
+    if (this.settings.autoSkip?.includes(conv)) this.settings.autoSkip = this.settings.autoSkip.filter((x) => x !== conv);
+  }
+
+  // ---------- auto-grouping of conversations ----------
+  setAutoGroup(on: boolean) {
+    this.settings.autoGroupConv = on;
+    if (!on) return;
+    const r = this.autoGroupNow();
+    this.say(r.created || r.added ? `Grouped ${r.created} conversation${r.created === 1 ? '' : 's'} · ${r.added} items` : 'No conversations with 2+ items to group yet');
+  }
+
+  #autoTimer: ReturnType<typeof setTimeout> | undefined;
+  /** After an import / sync batch: group again a moment later (batches come in bursts). */
+  #autoGroup(_fresh: string[] | null) {
+    if (!this.settings.autoGroupConv) return;
+    clearTimeout(this.#autoTimer);
+    this.#autoTimer = setTimeout(() => {
+      const r = this.autoGroupNow();
+      if (r.created) this.say(`Auto-grouped ${r.created} new conversation${r.created === 1 ? '' : 's'}`);
+    }, 1500);
+  }
+
+  /**
+   * Every conversation with 2+ items gets a collection (named after it); items of a linked
+   * conversation that aren't in its collection yet are added — except ones taken out by hand.
+   */
+  autoGroupNow(): { created: number; added: number } {
+    const byConv = new Map<string, { ids: string[]; title: string; colls: string[][] }>();
+    untrack(() => {
+      for (const it of this.items) {
+        if (!it.conv) continue;
+        const g = byConv.get(it.conv) ?? byConv.set(it.conv, { ids: [], title: '', colls: [] }).get(it.conv)!;
+        g.ids.push(it.id);
+        g.colls.push([...it.colls]);
+        if (!g.title) g.title = it.convTitle?.trim() || '';
+        if (!g.title && it.prompt.trim()) g.title = it.prompt.trim().slice(0, 50);
+      }
+    });
+    const skip = new Set(this.settings.autoSkip ?? []);
+    const owner = new Map<string, string>();
+    for (const c of this.colls) for (const v of c.convs ?? []) if (!owner.has(v)) owner.set(v, c.id);
+    const fresh: Collection[] = [];
+    const adds = new Map<string, string[]>();
+    let n = 0;
+    for (const [conv, g] of byConv) {
+      let id = owner.get(conv);
+      if (!id) {
+        if (g.ids.length < 2 || skip.has(conv)) continue;
+        id = 'c' + (Date.now() + n++).toString(36) + Math.random().toString(36).slice(2, 5);
+        fresh.push({ id, name: g.title || `Conversation ${conv.slice(0, 8)}`, convs: [conv] });
+      }
+      const removed = new Set(this.colls.find((c) => c.id === id)?.removed ?? []);
+      const missing = g.ids.filter((x, i) => !g.colls[i].includes(id!) && !removed.has(x));
+      if (missing.length) adds.set(id, [...(adds.get(id) ?? []), ...missing]);
+    }
+    if (fresh.length) this.colls = [...this.colls, ...fresh];
+    let added = 0;
+    for (const [id, ids] of adds) {
+      this.addToCollection(id, ids);
+      added += ids.length;
+    }
+    return { created: fresh.length, added };
   }
 
   /**
@@ -599,6 +694,11 @@ class App {
       it.colls = [...new Set([...it.colls.filter((c) => !src.has(c)), target])];
     }
     const t = this.colls.find((c) => c.id === target)!;
+    const srcColls = this.colls.filter((c) => src.has(c.id));
+    const convs = [...new Set([...(t.convs ?? []), ...srcColls.flatMap((c) => c.convs ?? [])])];
+    if (convs.length) t.convs = convs;
+    const removed = [...new Set([...(t.removed ?? []), ...srcColls.flatMap((c) => c.removed ?? [])])];
+    if (removed.length) t.removed = removed;
     const notes = [t.note, ...this.colls.filter((c) => src.has(c.id)).map((c) => (c.note ? `${c.name}: ${c.note}` : ''))].filter(Boolean);
     if (notes.length) t.note = notes.join('\n\n');
     this.colls = this.colls.filter((c) => !src.has(c.id));
@@ -613,14 +713,43 @@ class App {
 
   // ================= import =================
   /** Merge parsed assets into the library (import and live sync). */
+  /**
+   * Merge parsed assets into the library in place: only changed fields of affected items are
+   * written and new items are added, so a sync batch doesn't rebuild (and re-save) all ~14k.
+   */
   mergeParsed(parsed: ParsedAsset[], source: string, record = true) {
-    const base = this.demo ? [] : ($state.snapshot(this.items) as Item[]);
+    let added = 0, updated = 0;
     if (this.demo) {
       this.colls = [];
       this.demo = false;
+      const r = mergeIntoLibrary([], parsed);
+      this.items = r.items;
+      added = r.added;
+    } else {
+      const byId = new Map<string, Item>();
+      for (const it of this.items) byId.set(it.id, it);
+      const affected = [...new Set(parsed.map((p) => p.id))].map((id) => byId.get(id)).filter((x): x is Item => !!x);
+      const r = mergeIntoLibrary($state.snapshot(affected) as Item[], parsed, new Set(byId.keys()));
+      added = r.added;
+      updated = r.updated;
+      const fresh: Item[] = [];
+      for (const m of r.items) {
+        const live = byId.get(m.id);
+        if (!live) {
+          fresh.push(m);
+          continue;
+        }
+        const target = live as unknown as Record<string, unknown>;
+        for (const [k, v] of Object.entries(m)) {
+          const cur = target[k];
+          if (cur === v) continue;
+          if (v !== null && typeof v === 'object' && JSON.stringify(v) === JSON.stringify($state.snapshot(cur))) continue;
+          target[k] = v;
+        }
+      }
+      if (fresh.length) this.items = sortByTime([...this.items, ...fresh], true);
+      this.#autoGroup(fresh.length ? fresh.map((i) => i.id) : null);
     }
-    const { items, added, updated } = mergeIntoLibrary(base, parsed);
-    this.items = items;
     if (record) {
       this.lastImport = Date.now();
       this.history = [{ at: this.lastImport, added, updated, source }, ...this.history].slice(0, 20);

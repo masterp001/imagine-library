@@ -15,9 +15,7 @@
   const madeFrom = $derived(inputIds.map((id) => app.byId.get(id)).filter((x): x is Item => !!x));
   const usedIn = $derived(it ? (app.usedBy.get(it.id) ?? []) : []);
   const sameRequest = $derived(it?.response ? (app.byResponse.get(it.response) ?? []).filter((x) => x.id !== it.id) : []);
-  const sessionKey = $derived(it ? app.index.session.get(it.id) : undefined);
   const chainKey = $derived(it ? app.index.chain.get(it.id) : undefined);
-  const sessionCount = $derived(sessionKey ? (app.index.sessionSize.get(sessionKey) ?? 0) : 0);
   const chainCount = $derived(chainKey ? (app.index.chainSize.get(chainKey) ?? 0) : 0);
   const convCount = $derived(it?.conv ? (app.convSize.get(it.conv) ?? 0) : 0);
   const gen = $derived(genLabel(it?.gen));
@@ -312,15 +310,9 @@
           </div>
         </div>
 
-        {#if sessionKey || it.conv || chainKey}
+        {#if it.conv || chainKey}
           <div class="flex flex-col rounded-3xl bg-surface-1 py-1.5">
-            {#if sessionKey}
-              <button type="button" onclick={() => app.nav('collection', { coll: sessionKey })} class="flex items-center gap-3.5 border-0 bg-transparent px-4 py-2.5 text-left text-on-surface">
-                <span class="text-on-variant"><Icon name="schedule" size={22} /></span>
-                <span class="flex min-w-0 flex-1 flex-col"><span class="text-[15px]">Session</span><span class="text-[13px] text-outline">{sessionCount} items in this session</span></span>
-                <span class="text-outline"><Icon name="chevron_right" size={22} /></span>
-              </button>
-            {/if}
+
             {#if it.conv}
               <button type="button" onclick={() => app.nav('collection', { coll: 'c:' + it.conv })} class="flex items-center gap-3.5 border-0 bg-transparent px-4 py-2.5 text-left text-on-surface">
                 <span class="text-on-variant"><Icon name="forum" size={22} /></span>

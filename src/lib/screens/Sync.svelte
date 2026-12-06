@@ -48,7 +48,7 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
   <div class="flex-none px-5 py-3">
-    <h1 class="m-0 text-[30px] font-semibold tracking-[-0.02em]">Import</h1>
+    <h1 class="m-0 text-[22px] font-semibold tracking-[-0.01em]">Import &amp; settings</h1>
   </div>
   <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
     {#if sync.available}
@@ -174,6 +174,26 @@
     </div>
 
     <div class="flex flex-col gap-1">
+      <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Organize</span>
+      <div class="rounded-3xl bg-surface-1 py-1">
+        <Toggle
+          label="Auto-group conversations"
+          sub="A collection per conversation with 2+ items; new items join it after sync / import"
+          on={!!app.settings.autoGroupConv}
+          onchange={(v) => app.setAutoGroup(v)}
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Display</span>
+      <div class="rounded-3xl bg-surface-1 py-1">
+        <Toggle label="Stream media from Grok" sub="For items not downloaded yet. Off saves data" on={app.settings.loadMedia} onchange={(v) => (app.settings.loadMedia = v)} />
+        <Toggle label="Hide R-rated" sub="Leave R-rated items out of the library" on={app.settings.hideRRated} onchange={(v) => (app.settings.hideRRated = v)} />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1">
       <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Grok export</span>
       <div class="flex flex-col gap-4 rounded-3xl bg-surface-1 p-4">
         <div class="flex flex-col gap-3">
@@ -204,14 +224,6 @@
           Your library is stored only on this device. Media is downloaded from assets.grok.com into the app (see Offline); nothing is uploaded anywhere.
         </div>
         <div class="font-mono text-[11px] text-outline">Version {__BUILD__}</div>
-      </div>
-    </div>
-
-    <div class="flex flex-col gap-1">
-      <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Display</span>
-      <div class="rounded-3xl bg-surface-1 py-1">
-        <Toggle label="Stream media from Grok" sub="For items not downloaded yet. Off saves data" on={app.settings.loadMedia} onchange={(v) => (app.settings.loadMedia = v)} />
-        <Toggle label="Hide R-rated" sub="Leave R-rated items out of the library" on={app.settings.hideRRated} onchange={(v) => (app.settings.hideRRated = v)} />
       </div>
     </div>
 

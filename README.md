@@ -66,7 +66,8 @@ columns, detail view with media left and info right, arrow keys / Esc.
 ## Views and filters
 Library → four views (`src/lib/views.ts`), each sorted newest or oldest first (⇅):
 - **Date** – grouped by day.
-- **Sessions** – runs of activity; a new session starts after 30 min without a new item.
+- **Grouped** – your collections as stacks (cover, name, count) among the items that
+  aren't in one, by time; tap a stack to open the collection.
 - **Conversations** – grouped by `sourceConversationId` (title if the data has one).
 - **Chains** – connected by `inputAssets` / `rootAssetId` (plus parent links from live
   sync), shown left to right in generation order, uploads marked. Filters pick chains
@@ -79,7 +80,7 @@ Tiles are laid out in rows (`flex-wrap`); the size button sets the tile height
 (60–480 px, also Ctrl/⌘ + mouse wheel) and *Aspect* / *Square*. The scroll position
 stays when you open an item and come back, or switch tabs. The detail view shows source
 and generation type (`mediaGenInput`: text → image, image → image,
-image → video …), links to the item's session / conversation / chain, and *Made from*,
+image → video …), links to the item's conversation / chain, and *Made from*,
 *Used in* and *Same request* (`responseId`).
 
 Everything comes from Grok's data, no guessing. The official data export has no
@@ -106,6 +107,18 @@ Android intercepts those requests natively (`GrokAssets.java`, Range passed thro
 video seeking); the desktop app adds the `persist:grok` cookies via `webRequest`.
 There are no blurred placeholders any more (thumbhash was removed); tiles that can't load
 show the striped placeholder.
+
+Auto-group conversations (Import & settings → Organize, or the Auto-group button in the
+Conversations view): every conversation with 2+ items gets a collection named after it;
+new items of a linked conversation join it after sync / import. Items taken out by hand
+stay out (`removed`), and a deleted auto collection isn't created again (`autoSkip`).
+The Group button in the Conversations view links the conversation the same way.
+
+Grid thumbnails on Android: tiles request `…?il-thumb=<px>`; `GrokAssets.java` downloads
+the image once, scales it down (inSampleSize + scale) and keeps it in the cache folder
+(LRU, 400 MB). Detail view loads the original. Import / sync batches merge in place
+(only changed fields of affected items), so a batch no longer rebuilds or re-saves the
+whole library.
 
 Android back button / gesture: `MainActivity` asks the web app first (`window.ilBack`):
 it closes the detail view, sheets, selection or goes back a screen; on the start screen
@@ -158,7 +171,7 @@ then works with no connection at all.
 - Library: rows with adjustable tile size (aspect or square), day sections, filters (Images / Videos / Favorites / Not in a collection),
   progressive rendering for large libraries
 - Long-press a tile → multi-select → Add to collection / Group / Favorite / Copy links
-- Every group in the library (conversation, session, chain, day) has a **Group** button:
+- Every group in the library (conversation, chain, day) has a **Group** button:
   adds the whole group to an existing or new collection (named after the group); groups
   already fully in a collection show "In …". Not offered for "Without conversation id"
 - Collections are editable: rename (✎), a note per collection (e.g. where the scene goes next),
@@ -169,7 +182,7 @@ then works with no connection at all.
   collections, metadata with copy, Open/Remix in Grok (Remix copies the prompt first)
 - Search with highlights, scopes (All / Prompt / Notes / Metadata) and field filters:
   `seed:` `mode:` `model:` `kind:` `ratio:` `note:` `prompt:`
-- Collections: create, rename (tap title), delete, save a session / conversation / chain as a collection
+- Collections: create, rename (tap title), delete, save a conversation / chain as a collection
 - Android back gesture/button navigates inside the app
 
 ## Project layout
@@ -178,7 +191,7 @@ src/App.svelte                 shell: nav bar, bulk bar, sheets, toast
 src/lib/app.svelte.ts          app state (runes), navigation + history, import, persistence
 src/lib/importer.ts            tolerant Grok export parser + merge
 src/lib/offline.svelte.ts      download queue, on-device storage, thumbnails, export
-src/lib/views.ts               date / session / conversation / chain views, filters
+src/lib/views.ts               date / conversation / chain views, filters
 src/lib/search.ts              query parsing, matching, highlight segments
 src/lib/screens/*.svelte       Library, Detail, Search, Collections, CollectionView, Offline, Sync (Import)
 src/lib/components/*.svelte    Tile, Media, Chip, Toggle, Sheet, Icon…

@@ -2,22 +2,21 @@ import { dayKey, dayLabel } from './format';
 import type { Item } from './types';
 
 /**
- * The four library views. Everything here uses only data from Grok — no
- * guessing: dates, sessions (gaps in your activity), sourceConversationId,
- * and inputAssets / rootAssetId chains.
+ * The library views. Date / conversation / chain use only data from Grok — no guessing:
+ * dates, sourceConversationId, and inputAssets / rootAssetId chains. "Grouped" shows your
+ * collections as stacks among the items that aren't in one (built in Library.svelte).
  */
 
-export type View = 'date' | 'session' | 'conversation' | 'chain';
+export type View = 'date' | 'conversation' | 'chain' | 'grouped';
 
 export const VIEWS: [View, string][] = [
   ['date', 'Date'],
-  ['session', 'Sessions'],
   ['conversation', 'Conversations'],
-  ['chain', 'Chains']
+  ['chain', 'Chains'],
+  ['grouped', 'Grouped']
 ];
 
-/** A new session starts after this much inactivity. */
-export const SESSION_GAP = 30 * 60_000;
+export const isView = (v: unknown): v is View => VIEWS.some(([k]) => k === v);
 
 export interface Group {
   key: string;
@@ -135,31 +134,6 @@ function byDate(items: Item[], newest: boolean): Group[] {
   return out;
 }
 
-/** Sessions: runs of activity separated by ≥ SESSION_GAP. Key = start time. */
-export function sessions(items: Item[]): Item[][] {
-  const asc = sortByTime(items, false);
-  const out: Item[][] = [];
-  for (const it of asc) {
-    const cur = out.at(-1);
-    if (cur && it.createdAt - cur[cur.length - 1].createdAt < SESSION_GAP) cur.push(it);
-    else out.push([it]);
-  }
-  return out;
-}
-
-function bySession(items: Item[], newest: boolean): Group[] {
-  const groups = sessions(items).map((s) => {
-    const a = s[0].createdAt, b = s[s.length - 1].createdAt;
-    return {
-      key: 's:' + a,
-      title: `${dayLabel(a)} · ${time(a)}${b - a >= 60_000 ? '–' + time(b) : ''}`,
-      sub: `${countLine(s)} · ${span(a, b)}`,
-      items: newest ? s.reverse() : s
-    };
-  });
-  return newest ? groups.reverse() : groups;
-}
-
 function byConversation(items: Item[], newest: boolean): Group[] {
   const map = new Map<string, Item[]>();
   const none: Item[] = [];
@@ -248,7 +222,6 @@ function byChain(items: Item[], newest: boolean, context: Item[]): Group[] {
 }
 
 export function buildGroups(items: Item[], view: View, newest: boolean, context: Item[] = items): Group[] {
-  if (view === 'session') return bySession(items, newest);
   if (view === 'conversation') return byConversation(items, newest);
   if (view === 'chain') return byChain(items, newest, context);
   return byDate(items, newest);
@@ -256,6 +229,6 @@ export function buildGroups(items: Item[], view: View, newest: boolean, context:
 
 /** Group of a given key, for opening it on its own screen from the detail view. */
 export function findGroup(items: Item[], key: string): Group | undefined {
-  const view: View = key.startsWith('s:') ? 'session' : key.startsWith('c:') ? 'conversation' : key.startsWith('ch:') ? 'chain' : 'date';
+  const view: View = key.startsWith('c:') ? 'conversation' : key.startsWith('ch:') ? 'chain' : 'date';
   return buildGroups(items, view, false).find((g) => g.key === key);
 }
