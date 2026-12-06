@@ -1,10 +1,13 @@
 package dev.peter.imaginelibrary;
 
 import android.os.Bundle;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -13,6 +16,21 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this);
         registerPlugin(GrokSessionPlugin.class);
         super.onCreate(savedInstanceState);
+
+        // Thumbnails / videos from assets.grok.com: load them with the Grok sign-in cookies
+        // (the app page is another site, so the WebView itself wouldn't send them).
+        if (getBridge() != null) {
+            getBridge().setWebViewClient(new BridgeWebViewClient(getBridge()) {
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    if (GrokAssets.HOST.equals(request.getUrl().getHost()) && "GET".equalsIgnoreCase(request.getMethod())) {
+                        WebResourceResponse r = GrokAssets.fetch(request);
+                        if (r != null) return r;
+                    }
+                    return super.shouldInterceptRequest(view, request);
+                }
+            });
+        }
 
         // Back button / gesture: let the web app close the detail view, sheets, selection or go
         // back a screen first (window.ilBack returns true when it handled it). Only when it

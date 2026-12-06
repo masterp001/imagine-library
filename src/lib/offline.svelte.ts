@@ -402,7 +402,8 @@ class Offline {
     const n = Math.min(6, Math.max(1, Math.round(this.settings.parallel) || 3));
     await Promise.all(Array.from({ length: n }, worker));
     this.running = false;
-    this.#save();
+    this.#dirty = true;
+    this.#write(); // run finished: persist now, not up to 3 s later
     if (!this.#queue.length && !this.paused && this.total) {
       app.say(this.failed ? `Offline: ${this.done} saved, ${this.failed} failed` : `All ${this.done} downloads saved offline`);
     }
@@ -667,29 +668,27 @@ class Offline {
   }
 
   // ================= persistence =================
-  // The file list can hold ~14k entries. Written 0.7 s after the last change, but during a
-  // running download at most every 3 s (it used to be re-written after nearly every file,
-  // which made taps lag), plus right away when the app goes to the background.
+  // The file list can hold ~14k entries. The first change is written right away, further
+  // ones are bundled and written at most every 3 s (it used to be re-written after nearly
+  // every file, which made taps lag), plus right away when the app goes to the background.
   #dirty = false;
-  #firstDirty = 0;
+  #lastWrite = 0;
   #save() {
     this.#dirty = true;
-    const now = Date.now();
-    this.#firstDirty ||= now;
-    clearTimeout(this.#saveTimer);
-    const due = Math.min(now + 700, this.#firstDirty + 3000);
-    this.#saveTimer = setTimeout(() => this.#write(), Math.max(0, due - now));
+    if (this.#saveTimer) return;
+    const wait = Math.max(0, this.#lastWrite + 3000 - Date.now());
+    this.#saveTimer = setTimeout(() => this.#write(), wait);
   }
   #write() {
-    this.#firstDirty = 0;
+    clearTimeout(this.#saveTimer);
+    this.#saveTimer = undefined;
     if (!this.#dirty) return;
     this.#dirty = false;
+    this.#lastWrite = Date.now();
     const data = $state.snapshot({ version: 1 as const, files: this.files, settings: this.settings }) as Persisted;
     set(KEY, data).catch(() => {});
   }
   flush() {
-    clearTimeout(this.#saveTimer);
-    this.#saveTimer = undefined;
     this.#write();
   }
 

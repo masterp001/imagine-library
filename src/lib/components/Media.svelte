@@ -2,12 +2,11 @@
   import { app } from '../app.svelte';
   import { stripe } from '../format';
   import { offline } from '../offline.svelte';
-  import { thumbUrl } from '../thumbhash';
   import type { Item } from '../types';
 
   /**
-   * Shows the real asset when possible, layered over the thumbhash placeholder,
-   * falling back to the striped placeholder from the design.
+   * Shows the real asset when possible, over the striped placeholder from the design
+   * (no blurred thumbhash preview: it looked like a blur filter and cost a decode per tile).
    * Offline copies on the device win over network URLs.
    * `full` = detail view (video gets controls, image loads full size).
    */
@@ -15,8 +14,7 @@
 
   let failed = $state(false);
   let loaded = $state(false);
-  const hash = $derived(thumbUrl(item.thumbhash));
-  const bg = $derived(hash ? `center / cover no-repeat url("${hash}")` : stripe(item.hue));
+  const bg = $derived(stripe(item.hue));
 
   const local = $derived(offline.files[item.id] ? { file: offline.src(item, true), thumb: offline.files[item.id].thumb ? offline.src(item, false) : null } : null);
   const net = $derived(app.settings.loadMedia && !failed);

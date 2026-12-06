@@ -99,6 +99,14 @@ Performance (14k library):
 - The library stays mounted across tabs; tiles render in steps of 60.
 - Offline file list: written 0.7 s after a change, at most every 3 s while downloading.
 
+Thumbnails and videos from assets.grok.com are loaded with the Grok sign-in cookies:
+the app page is another site than grok.com (https://localhost on Android, app://imagine
+on desktop), so the WebView would not send them and private assets were refused.
+Android intercepts those requests natively (`GrokAssets.java`, Range passed through for
+video seeking); the desktop app adds the `persist:grok` cookies via `webRequest`.
+There are no blurred placeholders any more (thumbhash was removed); tiles that can't load
+show the striped placeholder.
+
 Android back button / gesture: `MainActivity` asks the web app first (`window.ilBack`):
 it closes the detail view, sheets, selection or goes back a screen; on the start screen
 the first press shows "Press back again to close", the second one puts the app in the

@@ -127,6 +127,24 @@ async function grokSignedIn(): Promise<boolean> {
   return cookies.some((c) => /^sso(-rw)?$/.test(c.name) && !!c.value);
 }
 
+/**
+ * Thumbnails / videos from assets.grok.com: the app window uses the default session, the
+ * Grok sign-in lives in persist:grok, so private assets were refused and only the
+ * placeholder showed. Add the Grok cookies to those requests.
+ */
+function authorizeAssets() {
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://assets.grok.com/*'] }, (d, cb) => {
+    Promise.all([grok().cookies.get({ url: d.url }), grok().cookies.get({ url: GROK })])
+      .then(([a, b]) => {
+        const jar = new Map<string, string>();
+        for (const c of [...b, ...a]) jar.set(c.name, c.value);
+        if (!jar.size) return cb({});
+        cb({ requestHeaders: { ...d.requestHeaders, Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') } });
+      })
+      .catch(() => cb({}));
+  });
+}
+
 let loginWin: BrowserWindow | null = null;
 function openLogin(parent: BrowserWindow): Promise<boolean> {
   if (loginWin) {
@@ -396,6 +414,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     registerProtocol();
     registerIpc();
+    authorizeAssets();
     createWindow();
     app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow());
   });
