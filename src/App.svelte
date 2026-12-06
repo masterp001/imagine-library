@@ -182,7 +182,7 @@
     app.picker?.run(id);
   }
   function pickNew() {
-    pick(app.newCollection(`Collection ${app.colls.length + 1}`));
+    pick(app.newCollection(app.picker?.newName?.trim() || `Collection ${app.colls.length + 1}`));
   }
 
   const sheetColls = $derived(

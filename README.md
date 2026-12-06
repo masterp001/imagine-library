@@ -158,6 +158,9 @@ then works with no connection at all.
 - Library: rows with adjustable tile size (aspect or square), day sections, filters (Images / Videos / Favorites / Not in a collection),
   progressive rendering for large libraries
 - Long-press a tile → multi-select → Add to collection / Group / Favorite / Copy links
+- Every group in the library (conversation, session, chain, day) has a **Group** button:
+  adds the whole group to an existing or new collection (named after the group); groups
+  already fully in a collection show "In …". Not offered for "Without conversation id"
 - Collections are editable: rename (✎), a note per collection (e.g. where the scene goes next),
   *Add items* (opens the library in select mode), select items → Remove / Move to / Add to,
   *Merge into…* another collection. In the overview, long-press collections → **Merge**

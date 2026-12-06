@@ -69,6 +69,8 @@ export interface Picker {
   exclude: string[];
   /** Offer "New collection" at the bottom. */
   allowNew?: boolean;
+  /** Name for a collection created from the picker (default "Collection N"). */
+  newName?: string;
   run: (id: string) => void;
 }
 

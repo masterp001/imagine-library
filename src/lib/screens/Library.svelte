@@ -123,6 +123,49 @@
     }
     return out;
   });
+  // ---- a whole group (conversation, session, chain, day) → collection ----
+  const groupById = $derived(new Map(allGroups.map((g) => [g.key, g])));
+  const VIEW_NOUN: Record<View, string> = { date: 'day', session: 'session', conversation: 'conversation', chain: 'chain' };
+
+  /** Collections that already hold every item of the rendered groups. */
+  const groupColls = $derived.by(() => {
+    const keys = groups.map((g) => g.key), by = groupById;
+    return app.scan(() => {
+      const m = new Map<string, string[]>();
+      for (const k of keys) {
+        const items = by.get(k)?.items as Lite[] | undefined;
+        if (!items?.length) continue;
+        let common = new Set(items[0].ref.colls);
+        for (let i = 1; i < items.length && common.size; i++) {
+          const c = items[i].ref.colls;
+          common = new Set([...common].filter((x) => c.includes(x)));
+        }
+        const names = app.colls.filter((c) => common.has(c.id)).map((c) => c.name);
+        if (names.length) m.set(k, names);
+      }
+      return m;
+    }, 'coll');
+  });
+
+  function groupTo(key: string) {
+    const g = groupById.get(key);
+    if (!g) return;
+    const ids = g.items.map((i) => i.id);
+    const noun = VIEW_NOUN[view];
+    const name = g.title.length > 60 ? g.title.slice(0, 57) + '…' : g.title;
+    app.openPicker({
+      title: `Add this ${noun} (${ids.length}) to`,
+      exclude: [],
+      allowNew: true,
+      newName: name,
+      run: (id) => {
+        app.addToCollection(id, ids);
+        app.back();
+        app.say(`Added ${num(ids.length)} to “${app.colls.find((c) => c.id === id)?.name}”`);
+      }
+    });
+  }
+
   const shownTotal = $derived(allGroups.reduce((s, g) => s + g.items.length, 0));
 
   // Swipe order in the detail view follows the current view.
@@ -299,9 +342,27 @@
 
       {#each groups as grp (grp.key)}
         <section class="flex flex-col gap-2.5 pb-6">
-          <div class="flex flex-col gap-0.5 px-1">
-            <span class="line-clamp-2 text-base font-semibold">{grp.title}</span>
-            <span class="text-[13px] text-outline">{grp.sub}</span>
+          <div class="flex items-start gap-1 pl-1">
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="line-clamp-2 text-base font-semibold">{grp.title}</span>
+              <span class="text-[13px] text-outline">{grp.sub}</span>
+              {#if groupColls.get(grp.key)}
+                <span class="flex items-center gap-1 text-[12px] font-medium text-primary">
+                  <Icon name="folder" size={14} />
+                  <span class="truncate">In {groupColls.get(grp.key)!.join(', ')}</span>
+                </span>
+              {/if}
+            </div>
+            {#if !app.selecting && grp.key !== 'c:none'}
+              <button
+                type="button"
+                onclick={() => groupTo(grp.key)}
+                class="flex h-9 flex-none items-center gap-1.5 rounded-[18px] border border-outline-variant bg-transparent pr-3.5 pl-2.5 text-[13px] font-medium text-on-surface"
+                aria-label="Add this {VIEW_NOUN[view]} to a collection"
+              >
+                <Icon name="library_add" size={18} /><span>Group</span>
+              </button>
+            {/if}
           </div>
           {#if view === 'chain'}
             <!-- A chain reads left to right: input → result → result … -->
