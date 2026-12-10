@@ -226,7 +226,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="relative mx-auto flex h-dvh max-w-[520px] flex-col overflow-hidden bg-surface pt-safe select-none sm:shadow-[0_0_0_1px_#2a2830] lg:max-w-none lg:pl-[96px] lg:shadow-none">
+<div class="relative mx-auto flex h-dvh max-w-[520px] flex-col overflow-hidden bg-surface pt-safe select-none sm:shadow-[0_0_0_1px_#1f1f1f] lg:max-w-none lg:pl-[88px] lg:shadow-none">
   <div class="flex min-h-0 flex-1 flex-col {narrow ? 'lg:mx-auto lg:w-full lg:max-w-[780px]' : ''}" inert={app.screen === 'detail'} aria-hidden={app.screen === 'detail'}>
   {#if !app.ready}
     <div class="flex flex-1 items-center justify-center text-outline">Loading…</div>
@@ -249,13 +249,13 @@
   </div>
 
   {#if app.ready && app.screen === 'detail'}
-    <div class="absolute inset-0 z-[4] flex flex-col bg-surface pt-safe lg:left-[96px]">
+    <div class="absolute inset-0 z-[4] flex flex-col bg-surface pt-safe lg:left-[88px]">
       <Detail />
     </div>
   {/if}
 
   {#if showNav}
-    <nav class="absolute right-0 bottom-0 left-0 z-5 flex bg-surface-2 px-2 pt-3 pb-[max(env(safe-area-inset-bottom),16px)] lg:top-0 lg:right-auto lg:w-[96px] lg:flex-col lg:gap-5 lg:bg-surface-1 lg:px-0 lg:pt-8">
+    <nav class="absolute right-0 bottom-0 left-0 z-5 flex border-t border-outline-variant bg-void px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:top-0 lg:right-auto lg:w-[88px] lg:flex-col lg:gap-4 lg:border-t-0 lg:border-r lg:px-0 lg:pt-6">
       {#each TABS as [k, l, ic] (k)}
         {@const on = app.screen === k}
         <button
@@ -263,18 +263,18 @@
           onclick={() => app.tab(k)}
           aria-current={on ? 'page' : undefined}
           class="flex flex-1 flex-col items-center gap-1 border-0 bg-transparent lg:flex-none"
-          style:color={on ? 'var(--color-on-surface)' : 'var(--color-on-variant)'}
+          style:color={on ? 'var(--color-on-surface)' : 'var(--color-outline)'}
         >
           <span
-            class="state-layer relative flex h-8 w-16 items-center justify-center rounded-2xl transition-colors duration-150"
-            style:background={on ? 'var(--color-primary-container)' : 'transparent'}
+            class="state-layer relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150"
+            style:background={on ? 'var(--color-surface-3)' : 'transparent'}
           >
-            <Icon name={ic} size={24} fill={on} />
+            <Icon name={ic} size={24} fill={on} weight={on ? 400 : 300} />
             {#if k === 'offline' && offline.running && !offline.paused}
-              <span class="absolute top-0.5 right-3.5 h-2 w-2 rounded-full bg-primary animate-pulse"></span>
+              <span class="absolute top-0.5 right-3 h-2 w-2 rounded-full bg-accent animate-pulse"></span>
             {/if}
           </span>
-          <span class="text-xs" style:font-weight={on ? 600 : 500}>{l}</span>
+          <span class="text-[11px] font-medium">{l}</span>
         </button>
       {/each}
       {#if offline.canLogin}
@@ -286,7 +286,7 @@
           aria-label={offline.grokIn ? 'Signed in to Grok' : 'Sign in to Grok'}
           title={offline.grokIn ? 'Signed in to Grok – open account settings' : 'Sign in to Grok'}
         >
-          <span class="state-layer relative flex h-8 w-16 items-center justify-center rounded-2xl" style:background={offline.grokIn ? 'transparent' : 'var(--color-primary)'} style:color={offline.grokIn ? undefined : 'var(--color-on-primary)'}>
+          <span class="state-layer relative flex h-8 w-14 items-center justify-center rounded-full" style:background={offline.grokIn ? 'transparent' : 'var(--color-primary)'} style:color={offline.grokIn ? undefined : 'var(--color-on-primary)'}>
             <Icon name="account_circle" size={24} />
             {#if offline.grokIn}<span class="absolute top-0.5 right-4 h-2.5 w-2.5 rounded-full border-2 border-surface-1 bg-ok"></span>{/if}
           </span>
@@ -297,7 +297,7 @@
   {/if}
 
   {#if selectBar}
-    <div class="absolute right-0 bottom-0 left-0 z-5 flex bg-surface-2 px-2 pt-2.5 lg:left-[96px] lg:justify-center lg:gap-6 pb-[max(env(safe-area-inset-bottom),20px)] [animation:sheet-up_180ms_ease-out]">
+    <div class="absolute right-0 bottom-0 left-0 z-5 flex border-t border-outline-variant bg-surface-1 px-2 pt-2.5 lg:left-[88px] lg:justify-center lg:gap-6 pb-[max(env(safe-area-inset-bottom),20px)] [animation:sheet-up_180ms_ease-out]">
       {#each bulk as b (b.label)}
         <button
           type="button"
@@ -314,7 +314,7 @@
 
   {#if app.sheet}
     <Sheet onclose={() => app.back()}>
-      <div class="px-6 pb-3 text-xl font-semibold">{sel.length === 1 ? 'Add to collection' : `Add ${sel.length} to collection`}</div>
+      <div class="px-6 pb-3 text-xl font-medium">{sel.length === 1 ? 'Add to collection' : `Add ${sel.length} to collection`}</div>
       {@render collSearch(sheetAll.length)}
       {#each sheetColls as c (c.id)}
         <button
@@ -338,9 +338,9 @@
       <button
         type="button"
         onclick={groupSelection}
-        class="flex items-center gap-3.5 border-0 bg-transparent px-6 py-2.5 text-[15px] font-semibold text-primary"
+        class="flex items-center gap-3.5 border-0 bg-transparent px-6 py-2.5 text-[15px] font-medium text-primary"
       >
-        <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-on-primary-container"><Icon name="add" size={24} /></span>
+        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface-3 text-on-surface"><Icon name="add" size={24} /></span>
         <span>New collection from selection</span>
       </button>
     </Sheet>
@@ -362,7 +362,7 @@
 
   {#if app.picker}
     <Sheet onclose={() => app.back()}>
-      <div class="px-6 pb-3 text-xl font-semibold">{app.picker.title}</div>
+      <div class="px-6 pb-3 text-xl font-medium">{app.picker.title}</div>
       {@render collSearch(pickAll.length)}
       {#each pickColls as c (c.id)}
         <button type="button" onclick={() => pick(c.id)} class="state-layer flex items-center gap-3.5 border-0 bg-transparent px-6 py-2 text-left text-on-surface">
@@ -379,8 +379,8 @@
       {/each}
       {#if app.picker.allowNew}
         <div class="mx-6 my-2.5 h-px bg-outline-variant"></div>
-        <button type="button" onclick={pickNew} class="flex items-center gap-3.5 border-0 bg-transparent px-6 py-2.5 text-[15px] font-semibold text-primary">
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-container text-on-primary-container"><Icon name="add" size={24} /></span>
+        <button type="button" onclick={pickNew} class="flex items-center gap-3.5 border-0 bg-transparent px-6 py-2.5 text-[15px] font-medium text-primary">
+          <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface-3 text-on-surface"><Icon name="add" size={24} /></span>
           <span>New collection</span>
         </button>
       {/if}
@@ -389,7 +389,7 @@
 
   {#if app.pasteOpen}
     <Sheet onclose={() => app.back()}>
-      <div class="px-6 pb-1 text-xl font-semibold">Paste export JSON</div>
+      <div class="px-6 pb-1 text-xl font-medium">Paste export JSON</div>
       <div class="px-6 pb-3 text-sm text-outline">Long-press the field and choose Paste.</div>
       <div class="px-6">
         <textarea
@@ -400,8 +400,8 @@
         ></textarea>
       </div>
       <div class="flex gap-2 px-6 pt-3">
-        <button type="button" onclick={() => app.back()} class="h-11 flex-1 rounded-[22px] border border-outline bg-transparent text-sm font-semibold text-primary">Cancel</button>
-        <button type="button" onclick={doPaste} class="h-11 flex-1 rounded-[22px] border-0 bg-primary text-sm font-semibold text-on-primary">Import</button>
+        <button type="button" onclick={() => app.back()} class="h-11 flex-1 rounded-[22px] border border-outline bg-transparent text-sm font-medium text-primary">Cancel</button>
+        <button type="button" onclick={doPaste} class="h-11 flex-1 rounded-[22px] border-0 bg-primary text-sm font-medium text-on-primary">Import</button>
       </div>
     </Sheet>
   {/if}
@@ -409,7 +409,7 @@
   {#if app.toast}
     <div
       role="status"
-      class="absolute right-4 left-4 z-20 rounded-lg lg:left-auto lg:w-[400px] bg-inverse-surface px-4 py-3.5 text-sm text-inverse-on-surface shadow-[0_4px_12px_rgba(0,0,0,0.3)] [animation:toast-in_160ms_ease-out]"
+      class="absolute right-4 left-4 z-20 rounded-lg lg:left-auto lg:w-[400px] bg-inverse-surface px-4 py-3.5 text-sm text-inverse-on-surface [animation:toast-in_160ms_ease-out]"
       style:bottom="calc({toastBottom}px + env(safe-area-inset-bottom))"
     >
       {app.toast}

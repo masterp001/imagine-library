@@ -258,7 +258,7 @@
   {#if !app.selecting}
     <div class="flex items-center justify-between pt-2 pr-1 pb-1.5 pl-4">
       <div class="flex min-w-0 flex-col">
-        <h1 class="m-0 text-[22px] leading-tight font-semibold tracking-[-0.01em]">Library</h1>
+        <h1 class="m-0 text-[22px] leading-tight font-medium tracking-[-0.02em]">Library</h1>
         <div class="truncate text-[12px] text-on-variant">
           {num(totals.all)} items · {num(totals.images)} images · {num(totals.videos)} videos{totals.uploads ? ` · ${num(totals.uploads)} uploads` : ''}
         </div>
@@ -294,26 +294,24 @@
         Select all
       </button>
       {#if addTo}
-        <button type="button" onclick={addSelected} class="h-10 rounded-[20px] border-0 bg-primary px-4 text-sm font-semibold text-on-primary">Add</button>
+        <button type="button" onclick={addSelected} class="h-10 rounded-[20px] border-0 bg-primary px-4 text-sm font-medium text-on-primary">Add</button>
       {/if}
     </div>
   {/if}
 
   <!-- view switcher -->
   <div class="flex-none px-3 pb-2">
-    <div class="flex overflow-hidden rounded-[18px] border border-outline-variant lg:max-w-[560px]" role="tablist" aria-label="View">
-      {#each VIEWS as [v, l], n (v)}
+    <div class="flex gap-0.5 rounded-full bg-surface-2 p-[3px] lg:max-w-[520px]" role="tablist" aria-label="View">
+      {#each VIEWS as [v, l] (v)}
         <button
           type="button"
           role="tab"
           aria-selected={view === v}
           onclick={() => setView(v)}
-          class="flex h-9 min-w-0 flex-1 items-center justify-center gap-1 border-0 px-1 text-[13px] font-medium"
-          style:border-left={n ? '1px solid var(--color-outline-variant)' : undefined}
-          style:background={view === v ? 'var(--color-secondary-container)' : 'transparent'}
-          style:color={view === v ? 'var(--color-on-secondary-container)' : 'var(--color-on-variant)'}
+          class="flex h-8 min-w-0 flex-1 items-center justify-center rounded-full border-0 px-2 text-[13px] font-medium transition-colors duration-150"
+          style:background={view === v ? 'var(--color-surface-4)' : 'transparent'}
+          style:color={view === v ? 'var(--color-on-surface)' : 'var(--color-outline)'}
         >
-          {#if view === v}<Icon name="check" size={16} />{/if}
           <span class="truncate">{l}</span>
         </button>
       {/each}
@@ -370,8 +368,8 @@
         <span class="text-base font-medium">Your library is empty</span>
         <span class="text-sm text-outline">Import your Grok Imagine export or use live sync to browse and organize your creations.</span>
         <div class="mt-2 flex gap-2">
-          <button type="button" onclick={() => app.tab('sync')} class="h-10 rounded-[20px] border-0 bg-primary px-5 text-sm font-semibold text-on-primary">Import</button>
-          <button type="button" onclick={() => app.loadDemo()} class="h-10 rounded-[20px] border border-outline bg-transparent px-5 text-sm font-semibold text-primary">Load demo</button>
+          <button type="button" onclick={() => app.tab('sync')} class="h-10 rounded-[20px] border-0 bg-primary px-5 text-sm font-medium text-on-primary">Import</button>
+          <button type="button" onclick={() => app.loadDemo()} class="h-10 rounded-[20px] border border-outline bg-transparent px-5 text-sm font-medium text-primary">Load demo</button>
         </div>
       </div>
     {:else}
@@ -434,7 +432,7 @@
         <section class="flex flex-col gap-2 pb-5 [contain-intrinsic-size:auto_480px] [content-visibility:auto]">
           <div class="flex items-start gap-1 pl-1">
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span class="line-clamp-2 text-base font-semibold">{grp.title}</span>
+              <span class="line-clamp-2 text-base font-medium">{grp.title}</span>
               <span class="text-[13px] text-outline">{grp.sub}</span>
               {#if groupColls.get(grp.key)}
                 <span class="flex items-center gap-1 text-[12px] font-medium text-primary">
@@ -468,10 +466,10 @@
                   aria-label="Step {n + 1}: {c.prompt || c.kind}"
                 >
                   <Media item={c} radius={14} />
-                  <span class="absolute top-1.5 left-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-[11px] bg-primary px-1.5 text-[11px] font-bold text-on-primary">{n + 1}</span>
+                  <span class="absolute top-1.5 left-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-[11px] bg-primary px-1.5 text-[11px] font-medium text-on-primary">{n + 1}</span>
                   {#if c.kind === 'video'}<span class="absolute top-1.5 right-1.5 text-white"><Icon name="play_circle" size={18} fill /></span>{/if}
                   {#if sourceOf(c) === 'upload'}
-                    <span class="absolute bottom-1.5 left-1.5 rounded-md bg-[rgba(20,18,24,0.72)] px-1.5 py-0.5 text-[10px] font-semibold text-white">UPLOAD</span>
+                    <span class="absolute bottom-1.5 left-1.5 rounded-md bg-[rgba(0,0,0,0.72)] px-1.5 py-0.5 text-[10px] font-medium text-white">UPLOAD</span>
                   {/if}
                 </button>
               {/each}

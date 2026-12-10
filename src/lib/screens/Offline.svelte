@@ -49,17 +49,17 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
   <div class="flex-none px-5 py-3">
-    <h1 class="m-0 text-[22px] font-semibold tracking-[-0.01em]">Offline</h1>
+    <h1 class="m-0 text-[22px] font-medium tracking-[-0.02em]">Offline</h1>
   </div>
   <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
     <!-- status -->
     <div class="flex flex-col gap-4 rounded-[28px] bg-surface-3 p-5">
       <div class="flex items-center gap-3.5">
-        <div class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+        <div class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-surface-3 text-on-surface">
           <Icon name={missing === 0 && eligible > 0 ? 'offline_pin' : offline.running ? 'download_for_offline' : 'cloud_off'} size={26} />
         </div>
         <div class="flex min-w-0 flex-col gap-0.5">
-          <span class="text-[17px] font-semibold">{num(have)} of {num(eligible)} offline</span>
+          <span class="text-[17px] font-medium">{num(have)} of {num(eligible)} offline</span>
           <span class="text-[13px] text-on-variant">{fmtBytes(offline.bytes)} on this device{missing ? ` · ${num(missing)} to go` : ''}</span>
         </div>
       </div>
@@ -101,11 +101,11 @@
 
       <div class="flex gap-2">
         {#if offline.running && !offline.paused}
-          <button type="button" onclick={() => offline.pause()} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-semibold text-on-primary">
+          <button type="button" onclick={() => offline.pause()} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-medium text-on-primary">
             <Icon name="pause" size={20} /><span>Pause</span>
           </button>
         {:else if offline.left > 0}
-          <button type="button" onclick={() => offline.resume()} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-semibold text-on-primary">
+          <button type="button" onclick={() => offline.resume()} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-medium text-on-primary">
             <Icon name="play_arrow" size={20} /><span>Resume ({num(offline.left)})</span>
           </button>
           <button type="button" onclick={() => offline.cancel()} class="flex h-12 w-12 flex-none items-center justify-center rounded-3xl border border-outline bg-transparent text-on-variant" aria-label="Stop">
@@ -116,14 +116,14 @@
             type="button"
             disabled={missing === 0}
             onclick={startAll}
-            class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-semibold text-on-primary disabled:opacity-50"
+            class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-medium text-on-primary disabled:opacity-50"
           >
             <Icon name="download_for_offline" size={20} /><span>{missing ? `Download all (${num(missing)})` : 'All downloaded'}</span>
           </button>
         {/if}
       </div>
       {#if offline.failed && !(offline.running && !offline.paused)}
-        <button type="button" onclick={() => offline.retryFailed()} class="flex h-11 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-semibold text-primary">
+        <button type="button" onclick={() => offline.retryFailed()} class="flex h-11 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-medium text-primary">
           <Icon name="refresh" size={18} /><span>Retry {offline.failed} failed</span>
         </button>
       {/if}
@@ -254,9 +254,9 @@
             <span class="text-[13px] text-outline">Downloads use this sign-in. It stays only in this app.</span>
           </span>
           {#if offline.grokIn}
-            <button type="button" onclick={() => offline.grokLogout()} class="h-10 rounded-[20px] border border-outline bg-transparent px-4 text-sm font-semibold text-on-variant">Sign out</button>
+            <button type="button" onclick={() => offline.grokLogout()} class="h-10 rounded-[20px] border border-outline bg-transparent px-4 text-sm font-medium text-on-variant">Sign out</button>
           {:else}
-            <button type="button" onclick={() => offline.grokLogin()} class="h-10 rounded-[20px] border-0 bg-primary px-4 text-sm font-semibold text-on-primary">Sign in</button>
+            <button type="button" onclick={() => offline.grokLogin()} class="h-10 rounded-[20px] border-0 bg-primary px-4 text-sm font-medium text-on-primary">Sign in</button>
           {/if}
         </div>
         <span class="px-1 pt-1 text-xs leading-normal text-outline">
@@ -274,8 +274,8 @@
         <div class="flex items-center gap-3 rounded-3xl bg-surface-1 py-3 pr-3 pl-4">
           <span class="text-on-variant"><Icon name="folder" size={24} /></span>
           <span class="min-w-0 flex-1 truncate font-mono text-[13px] select-text" title={offline.dir}>{offline.dir}</span>
-          <button type="button" onclick={() => desk?.openFolder()} class="h-10 rounded-[20px] border border-outline bg-transparent px-4 text-sm font-semibold text-primary">Open</button>
-          <button type="button" onclick={() => offline.chooseFolder()} class="h-10 rounded-[20px] border border-outline bg-transparent px-4 text-sm font-semibold text-primary">Change</button>
+          <button type="button" onclick={() => desk?.openFolder()} class="h-10 rounded-[20px] border border-outline bg-transparent px-4 text-sm font-medium text-primary">Open</button>
+          <button type="button" onclick={() => offline.chooseFolder()} class="h-10 rounded-[20px] border border-outline bg-transparent px-4 text-sm font-medium text-primary">Change</button>
         </div>
         <span class="px-1 pt-1 text-xs leading-normal text-outline">Files are kept as media/&lt;id&gt; with thumbnails in thumbs/. Changing the folder moves existing downloads.</span>
       </div>

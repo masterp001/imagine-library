@@ -51,7 +51,8 @@ export function ago(t: number | null, now = Date.now()): string {
 
 export const num = (n: number) => n.toLocaleString('en-US');
 
+/** Placeholder while media loads: near-neutral dark stripes, only a hint of the item's hue. */
 export const stripe = (h: number) =>
-  `repeating-linear-gradient(135deg, oklch(0.44 0.09 ${h}) 0 10px, oklch(0.40 0.09 ${h}) 10px 20px)`;
+  `repeating-linear-gradient(135deg, oklch(0.22 0.018 ${h}) 0 10px, oklch(0.195 0.018 ${h}) 10px 20px)`;
 
-export const EMPTY_STRIPE = 'repeating-linear-gradient(135deg, #2B2930 0 10px, #26242B 10px 20px)';
+export const EMPTY_STRIPE = 'repeating-linear-gradient(135deg, #1a1a1a 0 10px, #161616 10px 20px)';

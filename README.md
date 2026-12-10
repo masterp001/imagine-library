@@ -89,6 +89,12 @@ conversation ids, inputs or upload flags; those come from **live sync**, which r
 (the list behind grok.com/files) before the Imagine post list. Both passes run
 independently; incremental runs stop after two pages that bring nothing new.
 
+Design: dark theme after Grok Imagine – pure black canvas, neutral grey surfaces,
+white/grey type, monochrome controls (white pill = primary action, pill chips and tabs),
+hairlines instead of borders, no shadows, thin monoline icons, Inter (stand-in for
+Universal Sans) with slight negative tracking. The only colour accent is Grok's warm
+orange (#FF6A3D) for favorites and live indicators. Tokens in `src/app.css`.
+
 Performance (14k library):
 - Storage is split into 32 buckets (`il2:b:<n>`, bucket = hash(id) % 32) plus a small
   `il2:meta` (collections, settings, history) and `il2:order`. One effect per bucket

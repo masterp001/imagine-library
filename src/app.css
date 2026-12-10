@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/outfit';
+@import '@fontsource-variable/inter';
 @import '@fontsource/dm-mono/400.css';
 @import '@fontsource/dm-mono/500.css';
 
@@ -11,33 +11,40 @@
   src: url('./assets/symbols-rounded.woff2') format('woff2');
 }
 
-/* Material 3 dark tokens, taken 1:1 from the design handoff */
+/*
+ * Theme after Grok Imagine's dark UI: pure black canvas so the media carries the colour,
+ * neutral grey surfaces, white/grey type, monochrome controls (white pill = primary),
+ * hairlines instead of borders, no shadows. The only colour accent is Grok's warm orange,
+ * used sparingly (favorites, live indicators). Font: Inter as stand-in for Universal Sans.
+ * Token names are kept from the earlier Material theme so components didn't change.
+ */
 @theme {
-  --font-sans: 'Outfit Variable', 'Outfit', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-mono: 'DM Mono', ui-monospace, monospace;
 
-  --color-void: #0e0d12;
-  --color-surface: #141218;
-  --color-surface-dim: #0b0a0e;
-  --color-surface-1: #1d1b22;
-  --color-surface-2: #211f26;
-  --color-surface-3: #2b2930;
-  --color-surface-4: #36343b;
-  --color-on-surface: #e6e0e9;
-  --color-on-variant: #cac4d0;
-  --color-outline: #938f99;
-  --color-outline-variant: #49454f;
-  --color-primary: #b69cff;
-  --color-primary-hover: #d4c4ff;
-  --color-on-primary: #2b1167;
-  --color-primary-container: #42307a;
-  --color-on-primary-container: #eaddff;
-  --color-secondary-container: #3b3350;
-  --color-on-secondary-container: #e8def8;
-  --color-fav: #ffb0c8;
-  --color-ok: #8fd9a8;
-  --color-inverse-surface: #e6e0e9;
-  --color-inverse-on-surface: #322f37;
+  --color-void: #000000;
+  --color-surface: #000000;
+  --color-surface-dim: #000000;
+  --color-surface-1: #0f0f0f;
+  --color-surface-2: #161616;
+  --color-surface-3: #1f1f1f;
+  --color-surface-4: #2a2a2a;
+  --color-on-surface: #f5f5f5;
+  --color-on-variant: #a3a3a3;
+  --color-outline: #737373;
+  --color-outline-variant: #262626;
+  --color-primary: #fafafa;
+  --color-primary-hover: #ffffff;
+  --color-on-primary: #0a0a0a;
+  --color-primary-container: #fafafa;
+  --color-on-primary-container: #0a0a0a;
+  --color-secondary-container: #fafafa;
+  --color-on-secondary-container: #0a0a0a;
+  --color-fav: #ff6a3d;
+  --color-accent: #ff6a3d;
+  --color-ok: #4ade80;
+  --color-inverse-surface: #f5f5f5;
+  --color-inverse-on-surface: #0a0a0a;
 }
 
 @layer base {
@@ -47,6 +54,9 @@
     background: var(--color-void);
     color: var(--color-on-surface);
     font-family: var(--font-sans);
+    letter-spacing: -0.006em;
+    font-feature-settings: 'cv11', 'ss03';
+    -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
     height: 100%;
@@ -63,7 +73,7 @@
     font-family: inherit;
   }
   a {
-    color: var(--color-primary);
+    color: inherit;
     text-decoration: none;
   }
   * {
@@ -122,11 +132,11 @@
     pointer-events: none;
   }
   &:active::after {
-    opacity: 0.12;
+    opacity: 0.1;
   }
   @media (hover: hover) {
     &:hover::after {
-      opacity: 0.08;
+      opacity: 0.06;
     }
   }
 }

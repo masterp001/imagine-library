@@ -154,13 +154,13 @@
           use:focus
           onblur={commitRename}
           onkeydown={(e) => e.key === 'Enter' && commitRename()}
-          class="w-full rounded-xl border-0 bg-surface-2 px-2 py-1 text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-on-surface outline-none"
+          class="w-full rounded-xl border-0 bg-surface-2 px-2 py-1 text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-on-surface outline-none"
         />
       {:else}
         <button
           type="button"
           onclick={startRename}
-          class="flex items-center gap-2 border-0 bg-transparent p-0 text-left text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-on-surface"
+          class="flex items-center gap-2 border-0 bg-transparent p-0 text-left text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-on-surface"
           class:cursor-default={view.smart}
           aria-label={view.smart ? undefined : `Rename “${view.name}”`}
         >
@@ -186,7 +186,7 @@
           <button type="button" onclick={openNote} class="border-0 bg-transparent p-0 text-left text-sm leading-normal whitespace-pre-wrap text-on-variant">{view.note}</button>
         {/if}
         <div class="flex flex-wrap gap-2 pt-1">
-          <button type="button" onclick={addItems} class="flex h-9 items-center gap-1.5 rounded-[18px] border-0 bg-primary-container pr-4 pl-3 text-[13px] font-semibold text-on-primary-container">
+          <button type="button" onclick={addItems} class="flex h-9 items-center gap-1.5 rounded-full border-0 bg-primary-container pr-4 pl-3 text-[13px] font-medium text-on-primary-container">
             <Icon name="add" size={18} /><span>Add items</span>
           </button>
           {#if !noteOpen && !view.note}
@@ -206,7 +206,7 @@
           <button
             type="button"
             onclick={save}
-            class="flex h-10 items-center gap-2 self-start rounded-[20px] border-0 bg-primary-container pr-[18px] pl-3.5 text-sm font-semibold text-on-primary-container"
+            class="flex h-10 items-center gap-2 self-start rounded-full border-0 bg-primary-container pr-[18px] pl-3.5 text-sm font-medium text-on-primary-container"
           >
             <Icon name="bookmark_add" size={18} /><span>Save as collection</span>
           </button>

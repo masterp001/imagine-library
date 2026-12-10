@@ -35,7 +35,7 @@
   let input = $state<HTMLInputElement>();
 </script>
 
-{#snippet hl(list: Seg[])}{#each list as s, i (i)}{#if s.hit}<span class="rounded bg-primary-container px-0.5 text-on-primary-container">{s.t}</span>{:else}<span>{s.t}</span>{/if}{/each}{/snippet}
+{#snippet hl(list: Seg[])}{#each list as s, i (i)}{#if s.hit}<span class="rounded bg-[rgba(255,106,61,0.24)] px-0.5 text-on-surface">{s.t}</span>{:else}<span>{s.t}</span>{/if}{/each}{/snippet}
 
 <div class="flex min-h-0 flex-1 flex-col">
   <div class="flex-none px-4 pt-2 pb-1">

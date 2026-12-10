@@ -48,17 +48,17 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
   <div class="flex-none px-5 py-3">
-    <h1 class="m-0 text-[22px] font-semibold tracking-[-0.01em]">Import &amp; settings</h1>
+    <h1 class="m-0 text-[22px] font-medium tracking-[-0.02em]">Import &amp; settings</h1>
   </div>
   <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
     {#if sync.available}
       <div class="flex flex-col gap-4 rounded-[28px] bg-surface-3 p-5">
         <div class="flex items-center gap-3.5">
-          <div class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+          <div class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-surface-3 text-on-surface">
             <span class={sync.running ? 'animate-spin' : ''}><Icon name="sync" size={26} /></span>
           </div>
           <div class="flex min-w-0 flex-col gap-0.5">
-            <span class="text-[17px] font-semibold">Live sync with Grok</span>
+            <span class="text-[17px] font-medium">Live sync with Grok</span>
             <span class="truncate text-[13px] text-on-variant">
               {#if sync.running}
                 {sync.note}
@@ -86,13 +86,13 @@
                 <div class="h-full bg-primary transition-[width] duration-200" style:width="{sync.detailsTotal ? Math.round((sync.detailsDone / sync.detailsTotal) * 100) : 0}%"></div>
               </div>
             </div>
-            <button type="button" onclick={() => sync.stopDetails()} class="h-9 rounded-[18px] border border-outline bg-transparent px-3.5 text-sm font-semibold text-on-variant">Stop</button>
+            <button type="button" onclick={() => sync.stopDetails()} class="h-9 rounded-[18px] border border-outline bg-transparent px-3.5 text-sm font-medium text-on-variant">Stop</button>
           </div>
         {:else if missingDetails && !sync.running}
           <button
             type="button"
             onclick={() => sync.details(sync.missingDetails().map((i) => i.id))}
-            class="flex h-11 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-semibold text-primary"
+            class="flex h-11 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-medium text-primary"
           >
             <Icon name="download" size={18} /><span>Fetch details for {num(missingDetails)} items</span>
           </button>
@@ -100,18 +100,18 @@
         {/if}
         <div class="flex gap-2">
           {#if !offline.grokIn}
-            <button type="button" onclick={() => offline.grokLogin()} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-semibold text-on-primary">
+            <button type="button" onclick={() => offline.grokLogin()} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-medium text-on-primary">
               <Icon name="cookie" size={20} /><span>Sign in to Grok</span>
             </button>
           {:else if sync.running}
-            <button type="button" onclick={() => sync.stop()} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border border-outline bg-transparent text-[15px] font-semibold text-on-variant">
+            <button type="button" onclick={() => sync.stop()} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border border-outline bg-transparent text-[15px] font-medium text-on-variant">
               <Icon name="stop" size={20} /><span>Stop</span>
             </button>
           {:else}
-            <button type="button" onclick={() => sync.run(false)} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-semibold text-on-primary">
+            <button type="button" onclick={() => sync.run(false)} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-medium text-on-primary">
               <Icon name="sync" size={20} /><span>Sync now</span>
             </button>
-            <button type="button" onclick={() => sync.run(true)} title="Walk the whole list and refresh sizes, models and links" class="flex h-12 items-center justify-center gap-1.5 rounded-3xl border border-outline bg-transparent px-4 text-sm font-semibold text-primary">
+            <button type="button" onclick={() => sync.run(true)} title="Walk the whole list and refresh sizes, models and links" class="flex h-12 items-center justify-center gap-1.5 rounded-3xl border border-outline bg-transparent px-4 text-sm font-medium text-primary">
               <span>Full sync</span>
             </button>
           {/if}
@@ -144,11 +144,11 @@
 
     <div class="flex flex-col gap-4 rounded-[28px] bg-surface-3 p-5">
       <div class="flex items-center gap-3.5">
-        <div class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-primary-container text-on-primary-container">
+        <div class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-surface-3 text-on-surface">
           <Icon name={app.demo ? 'science' : 'cloud_done'} size={26} />
         </div>
         <div class="flex flex-col gap-0.5">
-          <span class="text-[17px] font-semibold">{app.demo ? 'Showing demo library' : 'Library on this device'}</span>
+          <span class="text-[17px] font-medium">{app.demo ? 'Showing demo library' : 'Library on this device'}</span>
           <span class="text-[13px] text-on-variant">
             {app.demo ? 'Import your export to replace it' : `Last import ${ago(app.lastImport)} · ${num(app.items.length)} generations`}
           </span>
@@ -166,7 +166,7 @@
         type="button"
         disabled={app.importing}
         onclick={() => fileInput?.click()}
-        class="flex h-12 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-semibold text-on-primary disabled:opacity-70"
+        class="flex h-12 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-medium text-on-primary disabled:opacity-70"
       >
         <Icon name="sync" size={20} />
         <span>{app.importing ? 'Importing…' : 'Import export file'}</span>
@@ -199,7 +199,7 @@
         <div class="flex flex-col gap-3">
           {#each steps as t, n (n)}
             <div class="flex items-start gap-3">
-              <span class="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-secondary-container text-xs font-semibold text-on-secondary-container">{n + 1}</span>
+              <span class="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-secondary-container text-xs font-medium text-on-secondary-container">{n + 1}</span>
               <span class="pt-0.5 text-sm leading-[1.45] text-pretty text-on-variant">{t}</span>
             </div>
           {/each}
@@ -208,14 +208,14 @@
           <button
             type="button"
             onclick={() => fileInput?.click()}
-            class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-semibold text-primary"
+            class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-medium text-primary"
           >
             <Icon name="upload_file" size={18} /><span>Import file</span>
           </button>
           <button
             type="button"
             onclick={() => app.openPaste()}
-            class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-semibold text-primary"
+            class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-medium text-primary"
           >
             <Icon name="content_paste" size={18} /><span>Paste</span>
           </button>

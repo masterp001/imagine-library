@@ -77,7 +77,7 @@
     </div>
   {:else}
     <div class="flex flex-none items-center py-2 pr-1 pl-4">
-      <h1 class="m-0 flex-1 text-[22px] font-semibold tracking-[-0.01em]">Collections</h1>
+      <h1 class="m-0 flex-1 text-[22px] font-medium tracking-[-0.02em]">Collections</h1>
       {#if app.colls.length > 1}
         <IconButton icon="checklist" label="Select collections" onclick={() => app.startSelect()} />
       {/if}
@@ -117,7 +117,7 @@
               </div>
               {#if selecting}
                 <span
-                  class="absolute top-3.5 right-3.5 flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13px] font-bold"
+                  class="absolute top-3.5 right-3.5 flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13px] font-medium"
                   style:background={order >= 0 ? 'var(--color-primary)' : 'rgba(0,0,0,.45)'}
                   style:color={order >= 0 ? 'var(--color-on-primary)' : 'white'}
                   style:border={order >= 0 ? 'none' : '2px solid white'}
@@ -139,7 +139,7 @@
     <button
       type="button"
       onclick={create}
-      class="absolute right-4 bottom-[calc(100px+env(safe-area-inset-bottom))] flex h-14 items-center gap-2.5 rounded-2xl border-0 bg-primary-container pr-5 pl-4 text-[15px] font-semibold text-on-primary-container shadow-[0_6px_16px_rgba(0,0,0,0.35)] lg:right-8 lg:bottom-8"
+      class="absolute right-4 bottom-[calc(100px+env(safe-area-inset-bottom))] flex h-12 items-center gap-2 rounded-full border-0 bg-primary-container pr-5 pl-4 text-[15px] font-medium text-on-primary-container lg:right-8 lg:bottom-8"
     >
       <Icon name="add" size={24} />
       <span>New collection</span>

@@ -78,10 +78,10 @@
     </span>
   {/if}
   {#if badge && !inSel}
-    <div class="pointer-events-none absolute top-1.5 left-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-[11px] bg-primary px-1.5 text-[11px] font-bold text-on-primary" title="Step {badge}">{badge}</div>
+    <div class="pointer-events-none absolute top-1.5 left-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-[11px] bg-primary px-1.5 text-[11px] font-medium text-on-primary" title="Step {badge}">{badge}</div>
   {/if}
   {#if item.kind === 'video'}
-    <div class="pointer-events-none absolute top-1.5 right-1.5 flex h-[22px] items-center gap-0.5 rounded-[11px] bg-[rgba(20,18,24,0.72)] pr-[7px] pl-1 text-[11px] font-medium text-white">
+    <div class="pointer-events-none absolute top-1.5 right-1.5 flex h-[22px] items-center gap-0.5 rounded-[11px] bg-[rgba(0,0,0,0.72)] pr-[7px] pl-1 text-[11px] font-medium text-white">
       <Icon name="play_arrow" size={15} fill />
       {#if item.dur}<span>{item.dur}</span>{/if}
     </div>
@@ -90,7 +90,7 @@
     <span class="pointer-events-none absolute right-2 bottom-[7px] text-fav"><Icon name="favorite" size={18} fill /></span>
   {/if}
   {#if chain && !badge}
-    <span class="pointer-events-none absolute top-[7px] left-[7px] flex h-[22px] w-[22px] items-center justify-center rounded-[11px] bg-[rgba(20,18,24,0.72)] text-white">
+    <span class="pointer-events-none absolute top-[7px] left-[7px] flex h-[22px] w-[22px] items-center justify-center rounded-[11px] bg-[rgba(0,0,0,0.72)] text-white">
       <Icon name="link" size={14} />
     </span>
   {/if}
@@ -99,6 +99,6 @@
       <Icon name="check" size={18} weight={600} />
     </span>
   {:else if inSel}
-    <span class="pointer-events-none absolute top-2 left-2 h-[26px] w-[26px] rounded-[13px] border-2 border-white/85 bg-[rgba(20,18,24,0.3)]"></span>
+    <span class="pointer-events-none absolute top-2 left-2 h-[26px] w-[26px] rounded-[13px] border-2 border-white/85 bg-[rgba(0,0,0,0.3)]"></span>
   {/if}
 </div>

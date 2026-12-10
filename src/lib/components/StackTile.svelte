@@ -18,15 +18,15 @@
   <!-- two cards peeking out behind the cover make it read as a stack -->
   <span class="absolute inset-x-[10%] -top-[5px] bottom-[10px] bg-surface-3 opacity-60" style:border-radius="{radius}px"></span>
   <span class="absolute inset-x-[5%] -top-[2.5px] bottom-[5px] bg-surface-3" style:border-radius="{radius}px"></span>
-  <span class="absolute inset-0 overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.35)]" style:border-radius="{radius}px">
+  <span class="absolute inset-0 overflow-hidden" style:border-radius="{radius}px">
     <Media item={cover} radius={radius} />
-    <span class="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-[rgba(10,8,14,0.85)] to-transparent"></span>
-    <span class="absolute top-2 right-2 flex h-6 items-center gap-1 rounded-xl bg-[rgba(20,18,24,0.78)] px-2 text-[12px] font-semibold text-white">
+    <span class="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-[rgba(0,0,0,0.85)] to-transparent"></span>
+    <span class="absolute top-2 right-2 flex h-6 items-center gap-1 rounded-xl bg-[rgba(0,0,0,0.78)] px-2 text-[12px] font-medium text-white">
       <Icon name="photo_library" size={14} />{count}
     </span>
     {#if size >= 90}
       <span class="absolute inset-x-2.5 bottom-2 flex min-w-0 flex-col text-white">
-        <span class="truncate text-[13px] leading-tight font-semibold">{name}</span>
+        <span class="truncate text-[13px] leading-tight font-medium">{name}</span>
         {#if size >= 130}<span class="text-[11px] opacity-75">{count} item{count === 1 ? '' : 's'}{videos ? ` · ${videos} video${videos === 1 ? '' : 's'}` : ''}</span>{/if}
       </span>
     {/if}

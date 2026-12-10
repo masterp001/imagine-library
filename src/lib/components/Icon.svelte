@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ICONS, type IconName } from '../icons';
 
-  let { name, size = 24, fill = false, weight = 400, class: cls = '' }: {
+  let { name, size = 24, fill = false, weight = 300, class: cls = '' }: {
     name: IconName;
     size?: number;
     fill?: boolean;

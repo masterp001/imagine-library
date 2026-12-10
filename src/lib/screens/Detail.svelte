@@ -137,7 +137,7 @@
   >
     <Media {item} full={main} />
     {#if item.kind === 'video' && (!item.mediaUrl || !main)}
-      <span class="relative flex h-16 w-16 items-center justify-center rounded-full bg-[rgba(20,18,24,0.6)] text-white">
+      <span class="relative flex h-16 w-16 items-center justify-center rounded-full bg-[rgba(0,0,0,0.6)] text-white">
         <Icon name="play_arrow" size={36} fill />
       </span>
     {/if}
@@ -194,7 +194,7 @@
             type="button"
             aria-label="Previous"
             onclick={() => go(1)}
-            class="absolute top-1/2 left-2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-[rgba(20,18,24,0.55)] text-white pointer-fine:flex"
+            class="absolute top-1/2 left-2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-[rgba(0,0,0,0.55)] text-white pointer-fine:flex"
           ><Icon name="chevron_left" size={26} /></button>
         {/if}
         {#if next}
@@ -202,7 +202,7 @@
             type="button"
             aria-label="Next"
             onclick={() => go(-1)}
-            class="absolute top-1/2 right-2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-[rgba(20,18,24,0.55)] text-white pointer-fine:flex"
+            class="absolute top-1/2 right-2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-[rgba(0,0,0,0.55)] text-white pointer-fine:flex"
           ><Icon name="chevron_right" size={26} /></button>
         {/if}
       </div>
@@ -253,7 +253,7 @@
             href={it.grokUrl}
             target="_blank"
             rel="noopener"
-            class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl bg-primary text-[15px] font-semibold text-on-primary! hover:text-on-primary!"
+            class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl bg-primary text-[15px] font-medium text-on-primary! hover:text-on-primary!"
           >
             <Icon name="open_in_new" size={20} />
             <span>Open in Grok</span>
@@ -263,7 +263,7 @@
             target="_blank"
             rel="noopener"
             onclick={() => app.copy(promptInfo.text, 'Prompt copied · opening Grok to remix')}
-            class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl bg-primary-container text-[15px] font-semibold text-on-primary-container! hover:text-on-primary-container!"
+            class="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary-container text-[15px] font-medium text-on-primary-container! hover:text-on-primary-container!"
           >
             <Icon name="auto_fix" size={20} />
             <span>Remix in Grok</span>
@@ -282,11 +282,11 @@
               </span>
             </div>
             {#if lf}
-              <button type="button" onclick={() => offline.exportItems([it.id], 'Saved')} disabled={offline.exporting} class="flex h-10 items-center gap-1.5 rounded-[20px] border-0 bg-secondary-container px-3.5 text-[13px] font-semibold text-on-secondary-container disabled:opacity-60">
+              <button type="button" onclick={() => offline.exportItems([it.id], 'Saved')} disabled={offline.exporting} class="flex h-10 items-center gap-1.5 rounded-[20px] border-0 bg-secondary-container px-3.5 text-[13px] font-medium text-on-secondary-container disabled:opacity-60">
                 <Icon name="download_2" size={18} /><span>{offline.saveLabel}</span>
               </button>
             {:else}
-              <button type="button" disabled={busy} onclick={() => offline.start([it.id])} class="flex h-10 items-center gap-1.5 rounded-[20px] border-0 bg-secondary-container px-3.5 text-[13px] font-semibold text-on-secondary-container disabled:opacity-60">
+              <button type="button" disabled={busy} onclick={() => offline.start([it.id])} class="flex h-10 items-center gap-1.5 rounded-[20px] border-0 bg-secondary-container px-3.5 text-[13px] font-medium text-on-secondary-container disabled:opacity-60">
                 <Icon name="download_for_offline" size={18} /><span>Download</span>
               </button>
             {/if}
@@ -336,7 +336,7 @@
         {#snippet strip(title: string, note: string, list: Item[])}
           <div class="flex flex-col gap-3">
             <div class="flex items-baseline justify-between gap-3">
-              <span class="text-base font-semibold">{title}</span>
+              <span class="text-base font-medium">{title}</span>
               <span class="text-right text-[13px] text-outline">{note}</span>
             </div>
             {#if list.length}
@@ -366,7 +366,7 @@
         {/if}
 
         <div class="flex flex-col gap-3">
-          <span class="text-base font-semibold">Collections</span>
+          <span class="text-base font-medium">Collections</span>
           <div class="flex flex-wrap gap-2">
             {#each itColls as c (c.id)}
               <button
@@ -388,7 +388,7 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <span class="text-base font-semibold">Notes</span>
+          <span class="text-base font-medium">Notes</span>
           <textarea
             bind:value={it.notes}
             placeholder="Add a note. Notes are searchable."

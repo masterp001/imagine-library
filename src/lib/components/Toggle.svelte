@@ -14,15 +14,14 @@
     <span class="text-[13px] text-outline">{sub}</span>
   </span>
   <span
-    class="flex h-8 w-[52px] flex-none items-center rounded-2xl border-2 px-1 transition-colors duration-150"
+    class="flex h-[30px] w-[50px] flex-none items-center rounded-full px-[3px] transition-colors duration-150"
     style:background={on ? 'var(--color-primary)' : 'var(--color-surface-4)'}
-    style:border-color={on ? 'var(--color-primary)' : 'var(--color-outline)'}
     style:justify-content={on ? 'flex-end' : 'flex-start'}
   >
     <span
       class="rounded-full transition-all duration-150"
-      style:width="{on ? 24 : 16}px"
-      style:height="{on ? 24 : 16}px"
+      style:width="24px"
+      style:height="24px"
       style:background={on ? 'var(--color-on-primary)' : 'var(--color-outline)'}
     ></span>
   </span>
