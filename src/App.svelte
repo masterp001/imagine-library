@@ -8,6 +8,11 @@
   import type { IconName } from './lib/icons';
   import Collections from './lib/screens/Collections.svelte';
   import CollectionView from './lib/screens/CollectionView.svelte';
+  import Film from './lib/screens/Film.svelte';
+  import Films from './lib/screens/Films.svelte';
+  import AssetPicker from './lib/components/AssetPicker.svelte';
+  import FilmPlayer from './lib/components/FilmPlayer.svelte';
+  import PoolSheet from './lib/components/PoolSheet.svelte';
   import Detail from './lib/screens/Detail.svelte';
   import Library from './lib/screens/Library.svelte';
   import Offline from './lib/screens/Offline.svelte';
@@ -30,12 +35,13 @@
     ['library', 'Library', 'photo_library'],
     ['search', 'Search', 'search'],
     ['collections', 'Collections', 'collections_bookmark'],
+    ['films', 'Films', 'theaters'],
     ['offline', 'Offline', 'download_for_offline'],
     ['sync', 'Import', 'sync']
   ];
 
   const selectBar = $derived(app.selecting && ['library', 'collection', 'collections'].includes(app.screen));
-  const showNav = $derived(!selectBar && (app.wide || ['library', 'search', 'collections', 'offline', 'sync'].includes(app.screen)));
+  const showNav = $derived(!selectBar && (app.wide || ['library', 'search', 'collections', 'films', 'offline', 'sync'].includes(app.screen)));
   // Text-heavy screens stay readable on a wide window.
 
   /**
@@ -51,7 +57,7 @@
 
   function onKey(e: KeyboardEvent) {
     if (e.key !== 'Escape' || (e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
-    if (app.screen === 'detail' || app.screen === 'collection' || app.sheet || app.pasteOpen || app.picker || app.selecting) app.back();
+    if (app.screen === 'detail' || app.screen === 'collection' || app.screen === 'film' || app.sheet || app.pasteOpen || app.picker || app.playing || app.assetPick || app.poolSheet || app.selecting) app.back();
   }
   const sel = $derived(app.selected);
 
@@ -221,7 +227,7 @@
     if (offline.settings.auto) offline.start();
   }
 
-  const toastBottom = $derived(selectBar ? 100 : app.wide || app.screen === 'detail' || app.screen === 'collection' ? 28 : 116);
+  const toastBottom = $derived(selectBar ? 100 : app.wide || ['detail', 'collection', 'film'].includes(app.screen) ? 28 : 116);
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -241,6 +247,10 @@
     <Collections />
   {:else if base === 'collection'}
     <CollectionView />
+  {:else if base === 'films'}
+    <Films />
+  {:else if base === 'film'}
+    <Film />
   {:else if base === 'offline'}
     <Offline />
   {:else if base === 'sync'}
@@ -359,6 +369,10 @@
       </div>
     {/if}
   {/snippet}
+
+  <PoolSheet />
+  <AssetPicker />
+  <FilmPlayer />
 
   {#if app.picker}
     <Sheet onclose={() => app.back()}>

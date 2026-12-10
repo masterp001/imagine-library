@@ -69,3 +69,11 @@ drive_file_move
 do_not_disturb_on
 auto_awesome_motion
 hourglass_empty
+theaters
+arrow_upward
+arrow_downward
+video_library
+skip_next
+skip_previous
+replay
+movie_edit

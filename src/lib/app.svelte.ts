@@ -3,12 +3,13 @@ import * as db from './db';
 import { untrack } from 'svelte';
 import { DEMO_COLLS, demoItems } from './demo';
 import { mergeIntoLibrary, parseText, type ParsedAsset } from './importer';
-import type { Collection, ImportRecord, Item, Picker, Scope, Screen, Settings, SourceFilter } from './types';
+import type { AssetPick, Collection, Film, ImportRecord, Item, Picker, Scene, Scope, Screen, Settings, SourceFilter } from './types';
 
 interface Frame {
   screen: Screen;
   cur: string;
   coll: string;
+  film?: string;
 }
 
 interface NavExtra extends Partial<Frame> {
@@ -74,6 +75,9 @@ class App {
   seq = $state.raw<string[]>([]);
   #seqStack: string[][] = [];
   coll = $state('');
+  /** Open film (screen 'film'). */
+  film = $state('');
+  films = $state<Film[]>([]);
   /** Library filters (not persisted). */
   source = $state<SourceFilter>('all');
   kind = $state<'all' | 'image' | 'video'>('all');
@@ -85,6 +89,11 @@ class App {
   sheet = $state(false);
   pasteOpen = $state(false);
   picker = $state<Picker | null>(null);
+  assetPick = $state.raw<AssetPick | null>(null);
+  /** Film being played back (id), shown over everything. */
+  playing = $state('');
+  /** "New film" / "Edit pool" sheet: film id, or 'new'. */
+  poolSheet = $state('');
   /** Library select mode started from a collection's "Add items": selected items go there. */
   addTarget = $state('');
   q = $state('');
@@ -155,6 +164,7 @@ class App {
     if (saved) {
       this.items = saved.items;
       this.colls = saved.colls;
+      this.films = saved.films ?? [];
       this.settings = { ...DEFAULT_SETTINGS, ...saved.settings };
       this.history = saved.history ?? [];
       this.recents = saved.recents ?? [];
@@ -299,6 +309,7 @@ class App {
       watch(
         () => {
           read(this.colls);
+          read(this.films);
           read(this.settings);
           read(this.history);
           read(this.recents);
@@ -329,6 +340,7 @@ class App {
         ? ($state.snapshot({
             version: 2 as const,
             colls: this.colls,
+            films: this.films,
             settings: this.settings,
             history: this.history,
             recents: this.recents,
@@ -387,6 +399,7 @@ class App {
   loadDemo(announce = true) {
     this.items = demoItems();
     this.colls = DEMO_COLLS.map((c) => ({ ...c }));
+    this.films = [this.#demoFilm(this.items)];
     this.demo = true;
     this.lastImport = Date.now() - 4 * 60_000;
     this.history = [];
@@ -394,9 +407,24 @@ class App {
     if (announce) this.say('Demo library loaded');
   }
 
+  /** Example film for the demo library: clips made from images, one waiting for its clip, one only planned. */
+  #demoFilm(items: Item[]): Film {
+    const byId = new Map(items.map((i) => [i.id, i]));
+    const made = items.filter((v) => v.kind === 'video' && v.parent && byId.get(v.parent)?.kind === 'image');
+    const stills = items.filter((i) => i.kind === 'image' && !made.some((v) => v.parent === i.id));
+    const scenes: Scene[] = [];
+    let n = 0;
+    for (const v of made.slice(0, 3)) {
+      scenes.push({ id: 'ds' + n++, start: v.parent!, video: n === 3 ? undefined : v.id, prompt: v.prompt });
+    }
+    if (stills[0]) scenes.push({ id: 'ds' + n++, start: stills[0].id, prompt: 'Slow push-in, light rain, the camera drifts left' });
+    return { id: 'fdemo', name: 'Demo film', pool: DEMO_COLLS.map((c) => c.id), scenes, createdAt: Date.now() };
+  }
+
   async clearLibrary() {
     this.items = [];
     this.colls = [];
+    this.films = [];
     this.history = [];
     this.recents = [];
     this.lastImport = null;
@@ -463,7 +491,21 @@ class App {
     }
     if (this.#histDepth > 0) this.#histDepth--;
     this.#handleBack();
+    const then = this.#afterBack.splice(0);
+    for (const fn of then) fn();
   };
+  #afterBack: (() => void)[] = [];
+
+  /** Close the top layer, then run `fn` (e.g. navigate somewhere new once a sheet is gone). */
+  backThen(fn: () => void) {
+    if (this.#histDepth > 0) {
+      this.#afterBack.push(fn);
+      history.back();
+    } else {
+      this.#handleBack();
+      fn();
+    }
+  }
 
   /**
    * Back from UI buttons: routes through browser history so Android's back gesture stays in sync.
@@ -491,6 +533,9 @@ class App {
   #handleBack() {
     if (this.pasteOpen) return void (this.pasteOpen = false);
     if (this.picker) return void (this.picker = null);
+    if (this.playing) return void (this.playing = '');
+    if (this.assetPick) return void (this.assetPick = null);
+    if (this.poolSheet) return void (this.poolSheet = '');
     if (this.sheet) return void (this.sheet = false);
     if (this.selecting) {
       this.selecting = false;
@@ -505,6 +550,7 @@ class App {
       this.screen = f.screen;
       this.cur = f.cur;
       this.coll = f.coll;
+      this.film = f.film ?? '';
       return;
     }
     if (this.screen !== 'library') this.screen = 'library';
@@ -527,7 +573,7 @@ class App {
       history.back();
       return true;
     }
-    if (this.pasteOpen || this.picker || this.sheet || this.selecting || this.stack.length || this.screen !== 'library') {
+    if (this.pasteOpen || this.picker || this.playing || this.assetPick || this.poolSheet || this.sheet || this.selecting || this.stack.length || this.screen !== 'library') {
       this.#handleBack();
       return true;
     }
@@ -538,12 +584,13 @@ class App {
   }
 
   nav(screen: Screen, extra: NavExtra = {}) {
-    this.stack = [...this.stack, { screen: this.screen, cur: this.cur, coll: this.coll }];
+    this.stack = [...this.stack, { screen: this.screen, cur: this.cur, coll: this.coll, film: this.film }];
     this.#seqStack.push(this.seq);
     if (extra.seq) this.seq = extra.seq;
     this.screen = screen;
     if (extra.cur !== undefined) this.cur = extra.cur;
     if (extra.coll !== undefined) this.coll = extra.coll;
+    if (extra.film !== undefined) this.film = extra.film;
     this.#push();
   }
 
@@ -556,6 +603,9 @@ class App {
     this.sheet = false;
     this.pasteOpen = false;
     this.picker = null;
+    this.assetPick = null;
+    this.playing = '';
+    this.poolSheet = '';
     this.addTarget = '';
     if (this.#histDepth > 0) {
       this.#ignorePops++;
@@ -573,6 +623,21 @@ class App {
 
   openPicker(p: Picker) {
     this.picker = p;
+    this.#push();
+  }
+
+  openAssetPick(p: AssetPick) {
+    this.assetPick = p;
+    this.#push();
+  }
+
+  playFilm(id: string) {
+    this.playing = id;
+    this.#push();
+  }
+
+  openPoolSheet(id: string) {
+    this.poolSheet = id;
     this.#push();
   }
 
@@ -627,6 +692,91 @@ class App {
   renameCollection(id: string, name: string) {
     const c = this.colls.find((x) => x.id === id);
     if (c && name.trim()) c.name = name.trim();
+  }
+
+  // ================= films: collections as pool → scenes → clips back to back =================
+  #fid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  filmById(id: string): Film | undefined {
+    return this.films.find((f) => f.id === id);
+  }
+
+  newFilm(name: string, pool: string[]): string {
+    const id = 'f' + this.#fid();
+    this.films = [{ id, name: name.trim() || `Film ${this.films.length + 1}`, pool: [...pool], scenes: [], createdAt: Date.now() }, ...this.films];
+    return id;
+  }
+
+  deleteFilm(id: string) {
+    this.films = this.films.filter((f) => f.id !== id);
+  }
+
+  /** Items of the film's pool collections (library order, no duplicates). */
+  poolOf(f: Film): Item[] {
+    const seen = new Set<string>();
+    const out: Item[] = [];
+    for (const c of f.pool) for (const it of this.collItems(c)) if (!seen.has(it.id)) (seen.add(it.id), out.push(it));
+    return out;
+  }
+
+  /**
+   * New scene from a pool asset: an image becomes the start frame (prompt prefilled from it),
+   * a video is used as the clip directly.
+   */
+  addScene(filmId: string, assetId?: string, at?: number): Scene | undefined {
+    const f = this.filmById(filmId);
+    if (!f) return;
+    const it = assetId ? this.byId.get(assetId) : undefined;
+    const sc: Scene = { id: 's' + this.#fid(), prompt: '', start: it?.id };
+    if (it) {
+      sc.prompt = it.kind === 'video' ? this.promptOf(it).text : '';
+      if (it.kind === 'video') sc.video = it.id;
+    }
+    const list = [...f.scenes];
+    list.splice(at ?? list.length, 0, sc);
+    f.scenes = list;
+    return sc;
+  }
+
+  updateScene(filmId: string, sceneId: string, patch: Partial<Scene>) {
+    const sc = this.filmById(filmId)?.scenes.find((s) => s.id === sceneId);
+    if (sc) Object.assign(sc, patch);
+  }
+
+  moveScene(filmId: string, sceneId: string, by: number) {
+    const f = this.filmById(filmId);
+    if (!f) return;
+    const i = f.scenes.findIndex((s) => s.id === sceneId), j = i + by;
+    if (i < 0 || j < 0 || j >= f.scenes.length) return;
+    const list = [...f.scenes];
+    [list[i], list[j]] = [list[j], list[i]];
+    f.scenes = list;
+  }
+
+  removeScene(filmId: string, sceneId: string) {
+    const f = this.filmById(filmId);
+    if (f) f.scenes = f.scenes.filter((s) => s.id !== sceneId);
+  }
+
+  /**
+   * Videos made from a scene's start frame (inputAssets / parent), newest first: the
+   * candidates after generating the scene in Grok and syncing.
+   */
+  sceneCandidates(sc: Scene): Item[] {
+    if (!sc.start) return [];
+    const start = this.byId.get(sc.start);
+    if (!start || start.kind === 'video') return [];
+    return (this.usedBy.get(sc.start) ?? []).filter((x) => x.kind === 'video').slice().reverse();
+  }
+
+  /** Scenes that have a clip, in order: what the player / export use. */
+  filmClips(f: Film): Item[] {
+    const out: Item[] = [];
+    for (const s of f.scenes) {
+      const v = s.video ? this.byId.get(s.video) : undefined;
+      if (v && v.kind === 'video') out.push(v);
+    }
+    return out;
   }
 
   deleteCollection(id: string) {
@@ -800,6 +950,7 @@ class App {
     let added = 0, updated = 0;
     if (this.demo) {
       this.colls = [];
+      this.films = [];
       this.demo = false;
       const r = mergeIntoLibrary([], parsed);
       this.items = r.items;

@@ -601,6 +601,56 @@ class Offline {
     while (this.running && !this.paused && (this.#queue.some((id) => want.has(id)) || Object.keys(this.active).some((id) => want.has(id)))) await sleep(400);
   }
 
+  /** Download the items that aren't offline yet and wait; returns the ids still missing. */
+  async ensure(ids: string[]): Promise<string[]> {
+    const missing = ids.filter((id) => !this.files[id]);
+    if (missing.length) {
+      await this.start(missing);
+      await sleep(50);
+      await this.#settle(missing);
+    }
+    return ids.filter((id) => !this.files[id]);
+  }
+
+  /**
+   * Save a generated file (e.g. an exported film): desktop → <library folder>/<folder>/,
+   * Android → Documents/Imagine Library/<folder>/, browser → a regular download.
+   * Returns where it went.
+   */
+  async saveBlob(blob: Blob, folder: string, name: string): Promise<string> {
+    if (desk) {
+      await desk.write(`${folder}/${name}`, await blob.arrayBuffer());
+      const info = await desk.info();
+      return `${info.dir}/${folder}/${name}`;
+    }
+    if (this.native) {
+      const dir = `Imagine Library/${folder}`;
+      try { await Filesystem.requestPermissions(); } catch { /* not needed on Android 11+ */ }
+      await Filesystem.mkdir({ path: dir, directory: Directory.Documents, recursive: true }).catch(() => {});
+      const path = `${dir}/${name}`;
+      // Written in slices: one base64 string of a whole film would be too big for the bridge.
+      const SLICE = 3 * 1024 * 1024;
+      for (let off = 0; off < blob.size; off += SLICE) {
+        const buf = new Uint8Array(await blob.slice(off, off + SLICE).arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+        const data = btoa(bin);
+        if (off === 0) await Filesystem.writeFile({ path, data, directory: Directory.Documents });
+        else await Filesystem.appendFile({ path, data, directory: Directory.Documents });
+      }
+      return `Documents/${path}`;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return `Downloads/${name}`;
+  }
+
   /**
    * Save copies to the phone: Android → Documents/Imagine Library/<folder>/,
    * browser → regular file downloads. Missing files are downloaded first.

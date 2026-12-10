@@ -89,6 +89,21 @@ conversation ids, inputs or upload flags; those come from **live sync**, which r
 (the list behind grok.com/files) before the Imagine post list. Both passes run
 independently; incremental runs stop after two pages that bring nothing new.
 
+Films – from collections to a longer film (tab **Films**):
+1. **Pool**: a film draws from one or more collections (New film / Edit pool).
+2. **Storyboard**: scenes in order. Each scene has a start frame from the pool, a video
+   prompt (the image prompt is one tap away) and its clip. *Generate in Grok* copies the
+   prompt and opens the start frame in Grok; after the next sync the videos made from that
+   frame (inputAssets / parent) show up under the scene – tap one to use it. Any pool
+   video can also be picked as a clip directly. Scenes move up / down.
+3. **Film**: *Play* runs all clips back to back (two players take turns, so the next clip
+   is preloaded). *Export* records them into one file: clips are made offline first, each
+   frame is drawn onto a canvas of one size (the first clip's, letterboxed), the sound
+   goes through Web Audio (silence where a clip has none), and MediaRecorder writes MP4
+   (H.264/AAC) where supported, otherwise WebM. It takes as long as the film runs and
+   works the same on desktop (→ <library folder>/Films), Android
+   (→ Documents/Imagine Library/Films) and in the browser (download).
+
 Design: dark theme after Grok Imagine – pure black canvas, neutral grey surfaces,
 white/grey type, monochrome controls (white pill = primary action, pill chips and tabs),
 hairlines instead of borders, no shadows, thin monoline icons, Inter (stand-in for

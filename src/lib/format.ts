@@ -56,3 +56,16 @@ export const stripe = (h: number) =>
   `repeating-linear-gradient(135deg, oklch(0.22 0.018 ${h}) 0 10px, oklch(0.195 0.018 ${h}) 10px 20px)`;
 
 export const EMPTY_STRIPE = 'repeating-linear-gradient(135deg, #1a1a1a 0 10px, #161616 10px 20px)';
+
+/** "0:06" / "1:02:03" → seconds (0 when unknown). */
+export function secondsOf(dur: string | null | undefined): number {
+  if (!dur) return 0;
+  return dur.split(':').reduce((a, p) => a * 60 + (Number(p) || 0), 0);
+}
+
+/** Seconds → "0:42" / "1:02:03". */
+export function fmtDur(s: number): string {
+  s = Math.round(s);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+}

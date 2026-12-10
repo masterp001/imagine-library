@@ -67,6 +67,15 @@ export interface Collection {
   removed?: string[];
 }
 
+/** Full-screen "pick an asset from the pool" overlay (scene start frame / clip). */
+export interface AssetPick {
+  title: string;
+  items: Item[];
+  /** Start on this filter. */
+  kind?: 'all' | 'image' | 'video';
+  run: (id: string) => void;
+}
+
 /** "Pick a collection" sheet (move / merge into / add to). */
 export interface Picker {
   title: string;
@@ -105,10 +114,36 @@ export interface Settings {
   autoSkip?: string[];
 }
 
+/**
+ * One shot of a film: a start frame from the pool (generated into a short video in Grok)
+ * or a finished clip, plus the prompt / notes used to plan it.
+ */
+export interface Scene {
+  id: string;
+  /** Pool asset the video is made from (usually an image; a video if the clip is used as is). */
+  start?: string;
+  /** Prompt for the video generation (prefilled from the start asset). */
+  prompt: string;
+  note?: string;
+  /** The generated clip chosen for this scene. */
+  video?: string;
+}
+
+/** A film: collections as the pool, scenes in order, clips played / exported back to back. */
+export interface Film {
+  id: string;
+  name: string;
+  /** Collection ids whose items form the pool. */
+  pool: string[];
+  scenes: Scene[];
+  createdAt: number;
+}
+
 export interface Persisted {
   version: 1;
   items: Item[];
   colls: Collection[];
+  films?: Film[];
   settings: Settings;
   history: ImportRecord[];
   recents: string[];
@@ -116,6 +151,6 @@ export interface Persisted {
   demo: boolean;
 }
 
-export type Screen = 'library' | 'detail' | 'search' | 'collections' | 'collection' | 'offline' | 'sync';
+export type Screen = 'library' | 'detail' | 'search' | 'collections' | 'collection' | 'offline' | 'sync' | 'films' | 'film';
 export type SourceFilter = 'all' | 'generated' | 'upload';
 export type Scope = 'all' | 'prompt' | 'notes' | 'meta';
