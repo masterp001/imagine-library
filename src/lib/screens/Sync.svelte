@@ -5,6 +5,7 @@
   import { ago, dateTime, num } from '../format';
   import { offline } from '../offline.svelte';
   import { sync } from '../sync.svelte';
+  import { mediaErrors } from '../mediaErrors.svelte';
 
   sync.init();
   const missingDetails = $derived(sync.available ? sync.missingDetails().length : 0);
@@ -190,6 +191,19 @@
       <div class="rounded-3xl bg-surface-1 py-1">
         <Toggle label="Stream media from Grok" sub="For items not downloaded yet. Off saves data" on={app.settings.loadMedia} onchange={(v) => (app.settings.loadMedia = v)} />
         <Toggle label="Hide R-rated" sub="Leave R-rated items out of the library" on={app.settings.hideRRated} onchange={(v) => (app.settings.hideRRated = v)} />
+        {#if mediaErrors.total}
+          <div class="flex flex-col gap-1.5 border-t border-outline-variant px-4 py-3">
+            <div class="flex items-center gap-2">
+              <span class="flex-1 text-[15px]">{num(mediaErrors.total)} picture sources failed</span>
+              <button type="button" onclick={() => mediaErrors.reset()} class="h-8 rounded-full border border-outline-variant bg-transparent px-3 text-[12px] font-medium text-on-surface">Reset</button>
+            </div>
+            <span class="text-[12px] leading-relaxed text-outline">Tiles fall back to the next source automatically. Since this app started:</span>
+            {#each Object.entries(mediaErrors.byKey).sort((a, b) => b[1] - a[1]) as [k, n] (k)}
+              <span class="font-mono text-[12px] text-on-variant">{num(n)} × {k}</span>
+            {/each}
+            <span class="font-mono text-[11px] break-all text-outline">last: {mediaErrors.last}</span>
+          </div>
+        {/if}
       </div>
     </div>
 

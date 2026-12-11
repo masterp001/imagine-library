@@ -219,7 +219,12 @@ class Offline {
   }
 
   #queue: string[] = [];
-  #base = '';
+  /**
+   * Folder of the offline files on the phone (file:// URI). Reactive: tiles that are offline
+   * must re-render once it is known. It used to be a plain field set *after* the file list
+   * was loaded, so on Android every offline tile ended up with no picture at all.
+   */
+  #base = $state('');
   #urlToId = new Map<string, string>();
   #saveTimer: ReturnType<typeof setTimeout> | undefined;
   #autoPaused = false;
@@ -231,6 +236,14 @@ class Offline {
 
   async #init() {
     app.onHide(() => this.flush());
+    // Know where the files are before the list of them is loaded (see #base).
+    if (this.native) {
+      try {
+        this.#base = (await Filesystem.getUri({ path: '', directory: Directory.Data })).uri.replace(/\/?$/, '/');
+      } catch {
+        /* set again below */
+      }
+    }
     try {
       const saved = await get<Persisted>(KEY);
       if (saved?.version === 1) {
