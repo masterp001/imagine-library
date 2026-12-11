@@ -8,12 +8,11 @@
   import type { IconName } from './lib/icons';
   import Collections from './lib/screens/Collections.svelte';
   import CollectionView from './lib/screens/CollectionView.svelte';
-  import Film from './lib/screens/Film.svelte';
-  import Films from './lib/screens/Films.svelte';
   import AssetPicker from './lib/components/AssetPicker.svelte';
   import FilmPlayer from './lib/components/FilmPlayer.svelte';
-  import PoolSheet from './lib/components/PoolSheet.svelte';
   import Detail from './lib/screens/Detail.svelte';
+  import Home from './lib/screens/Home.svelte';
+  import Review from './lib/screens/Review.svelte';
   import Library from './lib/screens/Library.svelte';
   import Offline from './lib/screens/Offline.svelte';
   import { offline } from './lib/offline.svelte';
@@ -32,32 +31,28 @@
 
 
   const TABS: [Screen, string, IconName][] = [
+    ['home', 'Home', 'home'],
     ['library', 'Library', 'photo_library'],
     ['search', 'Search', 'search'],
-    ['collections', 'Collections', 'collections_bookmark'],
-    ['films', 'Films', 'theaters'],
-    ['offline', 'Offline', 'download_for_offline'],
+    ['collections', 'Projects', 'movie_edit'],
+    ['offline', 'Backup', 'download_for_offline'],
     ['sync', 'Import', 'sync']
   ];
 
   const selectBar = $derived(app.selecting && ['library', 'collection', 'collections'].includes(app.screen));
-  const showNav = $derived(!selectBar && (app.wide || ['library', 'search', 'collections', 'films', 'offline', 'sync'].includes(app.screen)));
+  const showNav = $derived(!selectBar && (app.wide || ['home', 'library', 'search', 'collections', 'offline', 'sync'].includes(app.screen)));
   // Text-heavy screens stay readable on a wide window.
 
   /**
    * The detail view opens as a layer over the screen it came from, which stays
    * mounted underneath — so going back keeps its scroll position and state.
    */
-  const base = $derived.by(() => {
-    if (app.screen !== 'detail') return app.screen;
-    for (let i = app.stack.length - 1; i >= 0; i--) if (app.stack[i].screen !== 'detail') return app.stack[i].screen;
-    return 'library';
-  });
+  const base = $derived(app.baseScreen);
   const narrow = $derived(['search', 'offline', 'sync'].includes(base));
 
   function onKey(e: KeyboardEvent) {
     if (e.key !== 'Escape' || (e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
-    if (app.screen === 'detail' || app.screen === 'collection' || app.screen === 'film' || app.sheet || app.pasteOpen || app.picker || app.playing || app.assetPick || app.poolSheet || app.selecting) app.back();
+    if (app.screen === 'detail' || app.screen === 'collection' || app.screen === 'review' || app.sheet || app.pasteOpen || app.picker || app.playing || app.assetPick || app.selecting) app.back();
   }
   const sel = $derived(app.selected);
 
@@ -75,7 +70,7 @@
 
   type Bulk = { icon: IconName; label: string; run: () => void; danger?: boolean };
   const need = (n = 1) => (sel.length >= n ? true : (app.say(n > 1 ? `Select at least ${n}` : 'Select items first'), false));
-  const collName = (id: string) => app.colls.find((c) => c.id === id)?.name ?? 'collection';
+  const collName = (id: string) => app.colls.find((c) => c.id === id)?.name ?? 'project';
 
   /** Inside a collection: remove / move / add to other / save. */
   const inCollBulk: Bulk[] = [
@@ -125,7 +120,7 @@
         const name = collName(target);
         const n = app.mergeCollections(target, rest);
         app.back();
-        app.say(`Merged ${rest.length + 1} collections into “${name}” · ${n} items`);
+        app.say(`Merged ${rest.length + 1} projects into “${name}” · ${n} items`);
       }
     },
     {
@@ -136,7 +131,7 @@
         if (!need()) return;
         if (!confirmDel) {
           confirmDel = true;
-          app.say(`Tap Delete again to remove ${sel.length} collection${sel.length === 1 ? '' : 's'} (items stay in the library)`);
+          app.say(`Tap Delete again to remove ${sel.length} project${sel.length === 1 ? '' : 's'} (items stay in the library)`);
           setTimeout(() => (confirmDel = false), 3000);
           return;
         }
@@ -144,7 +139,7 @@
         const n = sel.length;
         app.deleteCollections([...sel]);
         app.back();
-        app.say(`Deleted ${n} collection${n === 1 ? '' : 's'}`);
+        app.say(`Deleted ${n} project${n === 1 ? '' : 's'}`);
       }
     }
   ];
@@ -200,7 +195,7 @@
     app.picker?.run(id);
   }
   function pickNew() {
-    pick(app.newCollection(app.picker?.newName?.trim() || `Collection ${app.colls.length + 1}`));
+    pick(app.newCollection(app.picker?.newName?.trim() || `Project ${app.colls.length + 1}`));
   }
 
   const sheetAll = $derived(app.sheet ? app.colls.filter((c) => matches(c.name)) : []);
@@ -227,7 +222,7 @@
     if (offline.settings.auto) offline.start();
   }
 
-  const toastBottom = $derived(selectBar ? 100 : app.wide || ['detail', 'collection', 'film'].includes(app.screen) ? 28 : 116);
+  const toastBottom = $derived(selectBar ? 100 : app.wide || ['detail', 'collection', 'review'].includes(app.screen) ? 28 : 116);
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -241,16 +236,16 @@
          tab switch was the slowest thing on phones. Hidden, it costs nothing to paint. -->
     <div class="min-h-0 flex-1 flex-col {base === 'library' ? 'flex' : 'hidden'}"><Library /></div>
   {/if}
-  {#if app.ready && base === 'search'}
+  {#if app.ready && base === 'home'}
+    <Home />
+  {:else if app.ready && base === 'search'}
     <Search />
   {:else if base === 'collections'}
     <Collections />
   {:else if base === 'collection'}
     <CollectionView />
-  {:else if base === 'films'}
-    <Films />
-  {:else if base === 'film'}
-    <Film />
+  {:else if app.ready && base === 'review'}
+    <Review />
   {:else if base === 'offline'}
     <Offline />
   {:else if base === 'sync'}
@@ -324,7 +319,7 @@
 
   {#if app.sheet}
     <Sheet onclose={() => app.back()}>
-      <div class="px-6 pb-3 text-xl font-medium">{sel.length === 1 ? 'Add to collection' : `Add ${sel.length} to collection`}</div>
+      <div class="px-6 pb-3 text-xl font-medium">{sel.length === 1 ? 'Add to project' : `Add ${sel.length} to project`}</div>
       {@render collSearch(sheetAll.length)}
       {#each sheetColls as c (c.id)}
         <button
@@ -351,7 +346,7 @@
         class="flex items-center gap-3.5 border-0 bg-transparent px-6 py-2.5 text-[15px] font-medium text-primary"
       >
         <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface-3 text-on-surface"><Icon name="add" size={24} /></span>
-        <span>New collection from selection</span>
+        <span>New project from selection</span>
       </button>
     </Sheet>
   {/if}
@@ -362,7 +357,7 @@
         <input
           type="search"
           bind:value={collQuery}
-          placeholder="Search {app.colls.length} collections"
+          placeholder="Search {app.colls.length} projects"
           class="h-10 w-full rounded-[20px] border-0 bg-surface-2 px-4 text-sm text-on-surface outline-none select-text placeholder:text-outline"
         />
         {#if total > LIST_MAX}<div class="px-1 pt-1.5 text-xs text-outline">Showing {LIST_MAX} of {total} – search to narrow</div>{/if}
@@ -370,7 +365,6 @@
     {/if}
   {/snippet}
 
-  <PoolSheet />
   <AssetPicker />
   <FilmPlayer />
 
@@ -389,13 +383,13 @@
           </div>
         </button>
       {:else}
-        <div class="px-6 py-2 text-sm text-outline">No other collections yet.</div>
+        <div class="px-6 py-2 text-sm text-outline">No other projects yet.</div>
       {/each}
       {#if app.picker.allowNew}
         <div class="mx-6 my-2.5 h-px bg-outline-variant"></div>
         <button type="button" onclick={pickNew} class="flex items-center gap-3.5 border-0 bg-transparent px-6 py-2.5 text-[15px] font-medium text-primary">
           <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface-3 text-on-surface"><Icon name="add" size={24} /></span>
-          <span>New collection</span>
+          <span>New project</span>
         </button>
       {/if}
     </Sheet>

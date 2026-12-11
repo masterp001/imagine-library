@@ -1,17 +1,22 @@
 import { chains, inheritedPrompt, inputsOf, sortByTime } from './views';
 import { buildIndex } from './search';
+import { byChains } from './libraryViews';
 import * as db from './db';
 import { untrack } from 'svelte';
 import { DEMO_COLLS, demoItems } from './demo';
 import { mergeIntoLibrary, parseText, type ParsedAsset } from './importer';
 import type { AssetPick, Collection, Film, ImportRecord, Item, Picker, Scene, Scope, Screen, Settings, SourceFilter } from './types';
 
+/** A project: stored as a collection; its scenes form the film. */
+export type Project = Collection;
+
 interface Frame {
   screen: Screen;
   cur: string;
   coll: string;
-  film?: string;
+  tab?: ProjectTab;
 }
+export type ProjectTab = 'assets' | 'story';
 
 interface NavExtra extends Partial<Frame> {
   /** Ordered ids the detail view swipes through. */
@@ -49,6 +54,7 @@ function toLite(it: Item): Lite {
     dur: it.dur,
     rRated: it.rRated,
     root: it.root,
+    gone: it.gone,
     w: it.w,
     h: it.h,
     ref: it
@@ -69,7 +75,7 @@ class App {
   ready = $state(false);
 
   // ---- ui ----
-  screen = $state<Screen>('library');
+  screen = $state<Screen>('home');
   stack = $state<Frame[]>([]);
   cur = $state('');
   /** Desktop-sized window (≥1024px): side rail, more columns, two-pane detail. */
@@ -78,9 +84,8 @@ class App {
   seq = $state.raw<string[]>([]);
   #seqStack: string[][] = [];
   coll = $state('');
-  /** Open film (screen 'film'). */
-  film = $state('');
-  films = $state<Film[]>([]);
+  /** Open project's tab (screen 'collection'): its assets or its storyboard / film. */
+  projectTab = $state<ProjectTab>('assets');
   /** Library filters (not persisted). */
   source = $state<SourceFilter>('all');
   kind = $state<'all' | 'image' | 'video'>('all');
@@ -93,10 +98,8 @@ class App {
   pasteOpen = $state(false);
   picker = $state<Picker | null>(null);
   assetPick = $state.raw<AssetPick | null>(null);
-  /** Film being played back (id), shown over everything. */
+  /** Project whose film is being played back (id), shown over everything. */
   playing = $state('');
-  /** "New film" / "Edit pool" sheet: film id, or 'new'. */
-  poolSheet = $state('');
   /** Library select mode started from a collection's "Add items": selected items go there. */
   addTarget = $state('');
   q = $state('');
@@ -107,6 +110,12 @@ class App {
   importLine = $state('');
 
   // ---- derived ----
+  /** Screen under the detail layer (the detail view opens over the screen it came from). */
+  baseScreen = $derived.by<Screen>(() => {
+    if (this.screen !== 'detail') return this.screen;
+    for (let i = this.stack.length - 1; i >= 0; i--) if (this.stack[i].screen !== 'detail') return this.stack[i].screen;
+    return 'library';
+  });
   visible = $derived(this.settings.hideRRated ? this.items.filter((i) => !i.rRated) : this.items);
   // Lookup maps are built from plain data (ids never change; `lite` holds the link fields),
   // so they don't register a dependency per item and are cheap to rebuild.
@@ -177,7 +186,10 @@ class App {
     if (saved) {
       this.items = saved.items;
       this.colls = saved.colls;
-      this.films = saved.films ?? [];
+      if (saved.films?.length) {
+        this.#migrateFilms(saved.films);
+        this.#fullSave = true;
+      }
       this.settings = { ...DEFAULT_SETTINGS, ...saved.settings };
       this.history = saved.history ?? [];
       this.recents = saved.recents ?? [];
@@ -192,7 +204,7 @@ class App {
     const warm = () => void (this.lite, this.index, this.usedBy, this.byResponse, this.convSize);
     if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 4000 });
     else setTimeout(warm, 1500);
-    if (loaded?.migrated) this.scheduleSave();
+    if (loaded?.migrated || this.#fullSave) this.scheduleSave();
     window.addEventListener('popstate', this.#onPop);
     (window as unknown as { ilBack?: () => boolean }).ilBack = () => this.hardwareBack();
     // Don't lose the last change when the app is closed or sent to the background.
@@ -220,7 +232,7 @@ class App {
   });
 
   /** Per kind of field, so e.g. a favorite doesn't regroup the whole library. */
-  rev = $state({ struct: 0, fav: 0, coll: 0, text: 0 });
+  rev = $state({ struct: 0, fav: 0, coll: 0, text: 0, pick: 0 });
 
   /**
    * Run `fn` without tracking item fields. It re-runs when the item list changes or when a
@@ -229,7 +241,7 @@ class App {
    *   fav    – favorites
    *   coll   – collection membership
    */
-  scan<T>(fn: () => T, ...kinds: ('struct' | 'fav' | 'coll' | 'text')[]): T {
+  scan<T>(fn: () => T, ...kinds: ('struct' | 'fav' | 'coll' | 'text' | 'pick')[]): T {
     void this.items;
     for (const k of kinds.length ? kinds : (['struct'] as const)) void this.rev[k];
     return untrack(fn);
@@ -250,7 +262,7 @@ class App {
     const readItem = (it: Item) => {
       void it.prompt, it.kind, it.w, it.h, it.createdAt, it.model, it.mode, it.seed, it.fav, it.rating, it.parent, it.variant;
       void it.notes, it.dur, it.mediaUrl, it.thumbUrl, it.thumbhash, it.rRated, it.hue, it.grokUrl;
-      void it.source, it.mime, it.conv, it.convTitle, it.root, it.response, it.gen, it.detailAt;
+      void it.source, it.mime, it.conv, it.convTitle, it.root, it.response, it.gen, it.detailAt, it.pick, it.listed, it.gone, it.origin;
       if (it.inputs) for (const x of it.inputs) void x;
       for (const c of it.colls) void c;
     };
@@ -296,7 +308,7 @@ class App {
         watch(
           () => {
             for (const it of bucket()) {
-              void it.createdAt, it.kind, it.source, it.mime, it.conv, it.convTitle, it.parent, it.variant, it.root, it.response, it.rRated;
+              void it.createdAt, it.kind, it.source, it.mime, it.conv, it.convTitle, it.parent, it.variant, it.root, it.response, it.rRated, it.gone;
               if (it.inputs) for (const x of it.inputs) void x;
             }
           },
@@ -307,6 +319,12 @@ class App {
             for (const it of bucket()) void it.fav;
           },
           () => this.rev.fav++
+        );
+        watch(
+          () => {
+            for (const it of bucket()) void it.pick;
+          },
+          () => this.rev.pick++
         );
         watch(
           () => {
@@ -328,7 +346,6 @@ class App {
       watch(
         () => {
           read(this.colls);
-          read(this.films);
           read(this.settings);
           read(this.history);
           read(this.recents);
@@ -359,7 +376,7 @@ class App {
         ? ($state.snapshot({
             version: 2 as const,
             colls: this.colls,
-            films: this.films,
+            films: [],
             settings: this.settings,
             history: this.history,
             recents: this.recents,
@@ -418,7 +435,7 @@ class App {
   loadDemo(announce = true) {
     this.items = demoItems();
     this.colls = DEMO_COLLS.map((c) => ({ ...c }));
-    this.films = [this.#demoFilm(this.items)];
+    this.#demoFilm(this.items);
     this.demo = true;
     this.lastImport = Date.now() - 4 * 60_000;
     this.history = [];
@@ -426,8 +443,8 @@ class App {
     if (announce) this.say('Demo library loaded');
   }
 
-  /** Example film for the demo library: clips made from images, one waiting for its clip, one only planned. */
-  #demoFilm(items: Item[]): Film {
+  /** Example storyboard for the demo library: clips made from images, one waiting for its clip, one only planned. */
+  #demoFilm(items: Item[]) {
     const byId = new Map(items.map((i) => [i.id, i]));
     const made = items.filter((v) => v.kind === 'video' && v.parent && byId.get(v.parent)?.kind === 'image');
     const stills = items.filter((i) => i.kind === 'image' && !made.some((v) => v.parent === i.id));
@@ -437,13 +454,50 @@ class App {
       scenes.push({ id: 'ds' + n++, start: v.parent!, video: n === 3 ? undefined : v.id, prompt: v.prompt });
     }
     if (stills[0]) scenes.push({ id: 'ds' + n++, start: stills[0].id, prompt: 'Slow push-in, light rain, the camera drifts left' });
-    return { id: 'fdemo', name: 'Demo film', pool: DEMO_COLLS.map((c) => c.id), scenes, createdAt: Date.now() };
+    const p = this.colls[0];
+    if (!p) return;
+    p.scenes = scenes;
+    // the project holds everything its scenes use
+    const ids = scenes.flatMap((s) => [s.start, s.video]).filter((x): x is string => !!x);
+    for (const it of items) if (ids.includes(it.id) && !it.colls.includes(p.id)) it.colls = [...it.colls, p.id];
+  }
+
+  /**
+   * Films used to be separate (collections as their pool). Now a project holds assets and
+   * scenes: a film with one pool collection moves its scenes into it; otherwise a new
+   * project named after the film gets the pool's items and the scenes.
+   */
+  #migrateFilms(films: Film[]) {
+    const fid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const colls = this.colls.map((c) => ({ ...c }));
+    const add = new Map<string, Film>(); // new project id → the film it came from
+    for (const f of films) {
+      const one = f.pool.length === 1 ? colls.find((c) => c.id === f.pool[0]) : undefined;
+      if (one && !one.scenes?.length) {
+        one.scenes = f.scenes;
+        add.set(one.id, { ...f, pool: [] }); // only the scene assets join
+        continue;
+      }
+      const id = fid();
+      colls.push({ id, name: f.name, scenes: f.scenes });
+      add.set(id, f);
+    }
+    this.colls = colls;
+    const extra = new Map<string, Set<string>>(); // item id → projects
+    for (const [pid, f] of add) {
+      const want = new Set(f.pool);
+      const sceneIds = new Set(f.scenes.flatMap((s) => [s.start, s.video]).filter(Boolean) as string[]);
+      for (const it of this.items) if (it.colls.some((c) => want.has(c)) || sceneIds.has(it.id)) (extra.get(it.id) ?? extra.set(it.id, new Set()).get(it.id)!).add(pid);
+    }
+    for (const it of this.items) {
+      const e = extra.get(it.id);
+      if (e) it.colls = [...new Set([...it.colls, ...e])];
+    }
   }
 
   async clearLibrary() {
     this.items = [];
     this.colls = [];
-    this.films = [];
     this.history = [];
     this.recents = [];
     this.lastImport = null;
@@ -554,7 +608,6 @@ class App {
     if (this.picker) return void (this.picker = null);
     if (this.playing) return void (this.playing = '');
     if (this.assetPick) return void (this.assetPick = null);
-    if (this.poolSheet) return void (this.poolSheet = '');
     if (this.sheet) return void (this.sheet = false);
     if (this.selecting) {
       this.selecting = false;
@@ -569,10 +622,10 @@ class App {
       this.screen = f.screen;
       this.cur = f.cur;
       this.coll = f.coll;
-      this.film = f.film ?? '';
+      this.projectTab = f.tab ?? 'assets';
       return;
     }
-    if (this.screen !== 'library') this.screen = 'library';
+    if (this.screen !== 'home') this.screen = 'home';
   }
 
   #exitArmed = 0;
@@ -592,7 +645,7 @@ class App {
       history.back();
       return true;
     }
-    if (this.pasteOpen || this.picker || this.playing || this.assetPick || this.poolSheet || this.sheet || this.selecting || this.stack.length || this.screen !== 'library') {
+    if (this.pasteOpen || this.picker || this.playing || this.assetPick || this.sheet || this.selecting || this.stack.length || this.screen !== 'home') {
       this.#handleBack();
       return true;
     }
@@ -603,13 +656,13 @@ class App {
   }
 
   nav(screen: Screen, extra: NavExtra = {}) {
-    this.stack = [...this.stack, { screen: this.screen, cur: this.cur, coll: this.coll, film: this.film }];
+    this.stack = [...this.stack, { screen: this.screen, cur: this.cur, coll: this.coll, tab: this.projectTab }];
     this.#seqStack.push(this.seq);
     if (extra.seq) this.seq = extra.seq;
     this.screen = screen;
     if (extra.cur !== undefined) this.cur = extra.cur;
     if (extra.coll !== undefined) this.coll = extra.coll;
-    if (extra.film !== undefined) this.film = extra.film;
+    if (screen === 'collection') this.projectTab = extra.tab ?? 'assets';
     this.#push();
   }
 
@@ -624,7 +677,6 @@ class App {
     this.picker = null;
     this.assetPick = null;
     this.playing = '';
-    this.poolSheet = '';
     this.addTarget = '';
     if (this.#histDepth > 0) {
       this.#ignorePops++;
@@ -652,11 +704,6 @@ class App {
 
   playFilm(id: string) {
     this.playing = id;
-    this.#push();
-  }
-
-  openPoolSheet(id: string) {
-    this.poolSheet = id;
     this.#push();
   }
 
@@ -713,29 +760,11 @@ class App {
     if (c && name.trim()) c.name = name.trim();
   }
 
-  // ================= films: collections as pool → scenes → clips back to back =================
+  // ================= projects: assets → scenes → film (clips back to back) =================
   #fid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-  filmById(id: string): Film | undefined {
-    return this.films.find((f) => f.id === id);
-  }
-
-  newFilm(name: string, pool: string[]): string {
-    const id = 'f' + this.#fid();
-    this.films = [{ id, name: name.trim() || `Film ${this.films.length + 1}`, pool: [...pool], scenes: [], createdAt: Date.now() }, ...this.films];
-    return id;
-  }
-
-  deleteFilm(id: string) {
-    this.films = this.films.filter((f) => f.id !== id);
-  }
-
-  /** Items of the film's pool collections (library order, no duplicates). */
-  poolOf(f: Film): Item[] {
-    const seen = new Set<string>();
-    const out: Item[] = [];
-    for (const c of f.pool) for (const it of this.collItems(c)) if (!seen.has(it.id)) (seen.add(it.id), out.push(it));
-    return out;
+  filmById(id: string): Project | undefined {
+    return this.colls.find((f) => f.id === id);
   }
 
   /**
@@ -750,21 +779,29 @@ class App {
     if (it) {
       sc.prompt = it.kind === 'video' ? this.promptOf(it).text : '';
       if (it.kind === 'video') sc.video = it.id;
+      if (!it.colls.includes(f.id)) it.colls = [...it.colls, f.id];
     }
-    const list = [...f.scenes];
+    const list = [...(f.scenes ?? [])];
     list.splice(at ?? list.length, 0, sc);
     f.scenes = list;
     return sc;
   }
 
   updateScene(filmId: string, sceneId: string, patch: Partial<Scene>) {
-    const sc = this.filmById(filmId)?.scenes.find((s) => s.id === sceneId);
-    if (sc) Object.assign(sc, patch);
+    const f = this.filmById(filmId);
+    const sc = f?.scenes?.find((s) => s.id === sceneId);
+    if (!f || !sc) return;
+    Object.assign(sc, patch);
+    // a clip / start frame picked from elsewhere becomes part of the project
+    for (const id of [patch.start, patch.video]) {
+      const it = id ? this.byId.get(id) : undefined;
+      if (it && !it.colls.includes(f.id)) it.colls = [...it.colls, f.id];
+    }
   }
 
   moveScene(filmId: string, sceneId: string, by: number) {
     const f = this.filmById(filmId);
-    if (!f) return;
+    if (!f?.scenes) return;
     const i = f.scenes.findIndex((s) => s.id === sceneId), j = i + by;
     if (i < 0 || j < 0 || j >= f.scenes.length) return;
     const list = [...f.scenes];
@@ -774,7 +811,7 @@ class App {
 
   removeScene(filmId: string, sceneId: string) {
     const f = this.filmById(filmId);
-    if (f) f.scenes = f.scenes.filter((s) => s.id !== sceneId);
+    if (f?.scenes) f.scenes = f.scenes.filter((s) => s.id !== sceneId);
   }
 
   /**
@@ -789,9 +826,9 @@ class App {
   }
 
   /** Scenes that have a clip, in order: what the player / export use. */
-  filmClips(f: Film): Item[] {
+  filmClips(f: Project): Item[] {
     const out: Item[] = [];
-    for (const s of f.scenes) {
+    for (const s of f.scenes ?? []) {
       const v = s.video ? this.byId.get(s.video) : undefined;
       if (v && v.kind === 'video') out.push(v);
     }
@@ -947,11 +984,73 @@ class App {
     if (convs.length) t.convs = convs;
     const removed = [...new Set([...(t.removed ?? []), ...srcColls.flatMap((c) => c.removed ?? [])])];
     if (removed.length) t.removed = removed;
+    const scenes = [...(t.scenes ?? []), ...srcColls.flatMap((c) => c.scenes ?? [])];
+    if (scenes.length) t.scenes = scenes;
     const notes = [t.note, ...this.colls.filter((c) => src.has(c.id)).map((c) => (c.note ? `${c.name}: ${c.note}` : ''))].filter(Boolean);
     if (notes.length) t.note = notes.join('\n\n');
     this.colls = this.colls.filter((c) => !src.has(c.id));
     return count;
   }
+
+  // ================= review: keep the takes you want, reject the rest =================
+  setPick(ids: string[], pick: 'keep' | 'reject' | undefined) {
+    const set = new Set(ids);
+    for (const it of this.items) if (set.has(it.id) && it.pick !== pick) it.pick = pick;
+  }
+
+  /**
+   * Requests (responseId) with 2+ results of which at least one isn't decided yet, newest
+   * first: what the review screen walks through.
+   */
+  reviewQueue = $derived.by(() => {
+    const groups = this.byResponse;
+    return this.scan(() => {
+      const out: { id: string; items: Item[]; at: number }[] = [];
+      for (const [id, list] of groups) {
+        if (list.length < 2 || !list.some((i) => !i.pick)) continue;
+        let at = 0;
+        for (const i of list) at = Math.max(at, i.createdAt);
+        out.push({ id, items: sortByTime(list, false), at });
+      }
+      return out.sort((a, b) => b.at - a.at);
+    }, 'struct', 'pick');
+  });
+  /** Rejected items (hidden in the library unless asked for). */
+  rejectedCount = $derived.by(() => {
+    const lite = this.lite;
+    return this.scan(() => lite.reduce((n, l) => n + (l.ref.pick === 'reject' ? 1 : 0), 0), 'pick');
+  });
+
+  /** Home: the chains that grew last (kept between visits; rebuilt when items change). */
+  recentChains = $derived.by(() => {
+    const lite = this.lite as Item[];
+    return this.scan(() => byChains(lite, lite, 'recent').slice(0, 4));
+  });
+
+  // ================= archive: what Grok no longer has =================
+  /**
+   * After a complete asset listing: everything in it is marked as listed; items that were
+   * listed before but aren't anymore were deleted on Grok (kept here, marked `gone`).
+   * Items never seen in a listing (e.g. only from an old export) stay unknown.
+   */
+  markListing(ids: Set<string>): number {
+    let gone = 0;
+    const now = Date.now();
+    for (const it of this.items) {
+      if (ids.has(it.id)) {
+        if (!it.listed) it.listed = true;
+        if (it.gone) delete it.gone;
+      } else if (it.listed && !it.gone) {
+        it.gone = now;
+        gone++;
+      }
+    }
+    return gone;
+  }
+  goneItems = $derived.by(() => {
+    const lite = this.lite;
+    return this.scan(() => lite.filter((l) => l.gone).map((l) => l.ref));
+  });
 
   addRecent(q: string) {
     const v = q.trim();
@@ -969,7 +1068,6 @@ class App {
     let added = 0, updated = 0;
     if (this.demo) {
       this.colls = [];
-      this.films = [];
       this.demo = false;
       const r = mergeIntoLibrary([], parsed);
       this.items = r.items;

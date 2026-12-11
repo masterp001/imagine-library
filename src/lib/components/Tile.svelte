@@ -66,13 +66,14 @@
     style:border-radius="{radius}px"
     style:overflow="hidden"
     style:transform={sel ? 'scale(0.9)' : 'none'}
+    style:opacity={item.pick === 'reject' && !sel ? 0.4 : 1}
     style:outline={sel ? '3px solid var(--color-primary)' : 'none'}
     style:outline-offset="-3px"
   >
     <Media {item} {radius} />
   </div>
 
-  {#if masonry && size >= 150}
+  {#if masonry && size >= 150 && !item.gone}
     <span class="pointer-events-none absolute bottom-[9px] left-2.5 font-mono text-[10px] text-white/70 [text-shadow:0_1px_2px_rgba(0,0,0,.5)]">
       {item.kind} · {item.w}:{item.h}
     </span>
@@ -85,6 +86,9 @@
       <Icon name="play_arrow" size={15} fill />
       {#if item.dur}<span>{item.dur}</span>{/if}
     </div>
+  {/if}
+  {#if item.gone && !inSel}
+    <span class="pointer-events-none absolute bottom-[7px] left-2 flex h-5 items-center rounded-full bg-[rgba(0,0,0,0.72)] px-1.5 text-[10px] font-medium text-white" title="Deleted on Grok – only here">Archived</span>
   {/if}
   {#if item.fav && !inSel}
     <span class="pointer-events-none absolute right-2 bottom-[7px] text-fav"><Icon name="favorite" size={18} fill /></span>

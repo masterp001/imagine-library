@@ -77,3 +77,13 @@ skip_next
 skip_previous
 replay
 movie_edit
+home
+thumb_up
+thumb_down
+rate_review
+cloud_alert
+inventory_2
+restore_from_trash
+difference
+expand_more
+done_all

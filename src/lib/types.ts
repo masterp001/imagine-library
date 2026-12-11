@@ -54,13 +54,34 @@ export interface Item {
   gen?: string | null;
   /** When the full asset record (GET /rest/assets/<id>) was last fetched. */
   detailAt?: number;
+
+  // ---- your decisions / archive state ----
+  /** Review decision: kept (the take you want) or rejected (hidden everywhere unless asked for). */
+  pick?: 'keep' | 'reject';
+  /** Seen in a complete asset listing from Grok (so its absence later means it was deleted there). */
+  listed?: boolean;
+  /** Epoch ms when a complete listing no longer had it: deleted on Grok, kept here. */
+  gone?: number;
+  /**
+   * Where the asset was made. Absent = Grok Imagine (everything so far). Lineage is generic:
+   * `inputs` / `parent` point at the items an asset was made from, whatever the source.
+   */
+  origin?: Origin;
 }
 
+export type Origin = 'grok' | 'comfyui' | 'hf' | 'local';
+
+/**
+ * A project (stored as a collection for compatibility): the assets you gathered for an idea,
+ * the scenes planned from them, and the film those scenes make.
+ */
 export interface Collection {
   id: string;
   name: string;
   /** Free text, e.g. what this scene is about / where to take it next. */
   note?: string;
+  /** Storyboard: scenes in film order (start frame from the project's assets → clip). */
+  scenes?: Scene[];
   /** Grok conversations whose items belong here (auto-grouping adds new ones). */
   convs?: string[];
   /** Items taken out by hand: auto-grouping won't add them again. */
@@ -114,6 +135,10 @@ export interface Settings {
   autoGroupConv?: boolean;
   /** Conversations whose auto collection was deleted: not created again. */
   autoSkip?: string[];
+  /** Library shows only rejected items (to bring some back); otherwise rejected ones are hidden. */
+  showRejected?: boolean;
+  /** Home: items created after this were not looked at yet ("New"). */
+  seenAt?: number;
 }
 
 /**
@@ -131,7 +156,7 @@ export interface Scene {
   video?: string;
 }
 
-/** A film: collections as the pool, scenes in order, clips played / exported back to back. */
+/** Legacy film (before projects): migrated into a project on load. */
 export interface Film {
   id: string;
   name: string;
@@ -153,6 +178,6 @@ export interface Persisted {
   demo: boolean;
 }
 
-export type Screen = 'library' | 'detail' | 'search' | 'collections' | 'collection' | 'offline' | 'sync' | 'films' | 'film';
+export type Screen = 'home' | 'library' | 'detail' | 'search' | 'collections' | 'collection' | 'review' | 'offline' | 'sync';
 export type SourceFilter = 'all' | 'generated' | 'upload';
 export type Scope = 'all' | 'prompt' | 'notes' | 'meta';

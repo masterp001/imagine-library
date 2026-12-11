@@ -8,7 +8,7 @@
   // Rendered in steps: auto-grouping can create thousands of collections (4 thumbnails each).
   const STEP = 48;
   let limit = $state(STEP);
-  const mine = $derived(app.colls.slice(0, limit).map((c) => ({ ...c, its: app.collItems(c.id) })));
+  const mine = $derived(app.colls.slice(0, limit).map((c) => ({ ...c, its: app.collItems(c.id).filter((i) => i.pick !== 'reject') })));
   let sentinel = $state<HTMLDivElement>();
   $effect(() => {
     if (!sentinel) return;
@@ -30,7 +30,7 @@
   const selecting = $derived(app.selecting && app.screen === 'collections');
 
   function create() {
-    const name = `Collection ${app.colls.length + 1}`;
+    const name = `Project ${app.colls.length + 1}`;
     const id = app.newCollection(name);
     app.say(`Created “${name}” · tap its title to rename`);
     app.nav('collection', { coll: id });
@@ -77,15 +77,15 @@
     </div>
   {:else}
     <div class="flex flex-none items-center py-2 pr-1 pl-4">
-      <h1 class="m-0 flex-1 text-[22px] font-medium tracking-[-0.02em]">Collections</h1>
+      <h1 class="m-0 flex-1 text-[22px] font-medium tracking-[-0.02em]">Projects</h1>
       {#if app.colls.length > 1}
-        <IconButton icon="checklist" label="Select collections" onclick={() => app.startSelect()} />
+        <IconButton icon="checklist" label="Select projects" onclick={() => app.startSelect()} />
       {/if}
     </div>
   {/if}
   <div class="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-4 pb-[calc(190px+env(safe-area-inset-bottom))] lg:pb-12">
     <div class="flex flex-col gap-3">
-      {#if !selecting}<span class="text-sm font-medium text-on-variant">{app.colls.length} collections · long-press to select and merge</span>{/if}
+      {#if !selecting}<span class="text-sm font-medium text-on-variant">{app.colls.length} projects · long-press to select and merge</span>{/if}
       {#if mine.length}
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
           {#each mine as c (c.id)}
@@ -112,7 +112,7 @@
               </div>
               <div class="flex flex-col gap-0.5 px-1.5">
                 <span class="truncate text-[15px] font-medium">{c.name}</span>
-                <span class="text-[13px] text-outline">{c.its.length} items</span>
+                <span class="text-[13px] text-outline">{c.its.length} items{c.scenes?.length ? ` · ${c.scenes.length} scene${c.scenes.length === 1 ? '' : 's'}` : ''}</span>
                 {#if c.note}<span class="line-clamp-2 text-[12px] text-on-variant">{c.note}</span>{/if}
               </div>
               {#if selecting}
@@ -129,7 +129,7 @@
         {#if limit < app.colls.length}<div bind:this={sentinel} class="h-10"></div>{/if}
       {:else}
         <div class="rounded-3xl bg-surface-1 px-5 py-6 text-sm text-outline">
-          No collections yet. Long-press tiles in the library to select them, then tap <b class="text-on-variant">Group</b>.
+          No projects yet. Long-press tiles in the library to select them, then tap <b class="text-on-variant">Group</b>.
         </div>
       {/if}
     </div>
@@ -142,7 +142,7 @@
       class="absolute right-4 bottom-[calc(100px+env(safe-area-inset-bottom))] flex h-12 items-center gap-2 rounded-full border-0 bg-primary-container pr-5 pl-4 text-[15px] font-medium text-on-primary-container lg:right-8 lg:bottom-8"
     >
       <Icon name="add" size={24} />
-      <span>New collection</span>
+      <span>New project</span>
     </button>
   {/if}
 </div>

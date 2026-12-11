@@ -41,7 +41,7 @@
   const steps = [
     'Request your data export from your grok.com account settings and download it.',
     'Unzip it and locate the JSON file with your Imagine generations (conversation list with asset metadata).',
-    'Import the file here or paste its contents. Duplicates are merged — favorites, ratings, notes and collections are kept.'
+    'Import the file here or paste its contents. Duplicates are merged — favorites, ratings, notes, projects and review decisions are kept.'
   ];
 </script>
 
@@ -179,7 +179,7 @@
       <div class="rounded-3xl bg-surface-1 py-1">
         <Toggle
           label="Auto-group conversations"
-          sub="A collection per conversation with 2+ items; new items join it after sync / import"
+          sub="A project per conversation with 2+ items; new items join it after sync / import"
           on={!!app.settings.autoGroupConv}
           onchange={(v) => app.setAutoGroup(v)}
         />

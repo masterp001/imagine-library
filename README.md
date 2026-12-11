@@ -63,6 +63,27 @@ columns, detail view with media left and info right, arrow keys / Esc.
 - Code: `electron/main.ts` (window, `app://` protocol with Range support, downloads,
   dialogs), `electron/preload.ts` (bridge), `src/lib/desktop.ts` (types).
 
+## Home
+The start screen shows what you're working on:
+- **Review** – requests (`responseId`) with several results where not every result is
+  decided yet. One request at a time, side by side: tap the takes to keep, then
+  *Keep n · reject the rest* (or *Keep all*, skip, back). Keys: 1–9 toggle, Enter, A, S, ←/→.
+  Rejected items are hidden in the library and in projects (dimmed in chains / lineage);
+  the **Rejected** filter in the library shows them to bring some back. Keep / Reject are
+  also in the detail view (keys K / X).
+- **Backup** – how much is on this device, and how much was deleted on Grok (see Backup).
+- **New** – items created since you last tapped *Mark seen* (first time: last two days).
+- **Scenes without a clip** – open storyboard scenes of all projects, with the number of
+  clips already made from the start frame.
+- **Chains that grew last**, and your **projects**.
+
+## Projects
+A project is what used to be a collection plus a film: the assets you gathered for an idea
+(*Assets* tab) and the scenes planned from them (*Storyboard* tab). Old films are moved into
+projects on first start: a film with one pool collection moves into it; otherwise a new
+project named after the film gets the pool's items and the scenes. Picking a start frame or
+clip from elsewhere adds it to the project.
+
 ## Views and filters
 Library views (`src/lib/libraryViews.ts`). Every view is a flat list of sections – a
 heading (day, conversation, chain, video) plus its items as a wrapping grid or a
@@ -77,19 +98,26 @@ left-to-right row – rendered the same way, in steps of 60 tiles:
 4. **Videos** – every generated video by creation date with its whole line: all sources
    it was made from (any depth), the video (highlighted, scrolled into view) and what was
    made from it afterwards.
-5. **Grouped** – collections as stacks among the items that aren't in one.
-Every section can be added to a collection as a whole (**Group**); sections already fully
-in a collection show "In …".
+5. **Grouped** – projects as stacks among the items that aren't in one.
+Every section can be added to a project as a whole (**Group**); sections already fully
+in a project show "In …".
 
-Filters: **Not in a collection** (hides everything you've already sorted into a
-collection, so the rest is easy to group into scenes), **Generated / Uploads**
-(`isModelGenerated`, `fileSource`) and **Images / Videos**, plus favorites only (♥).
+Filters: **Ungrouped** (hides everything you've already sorted into a project),
+**Generated / Uploads** (`isModelGenerated`, `fileSource`), **Images / Videos**,
+**Rejected** (only rejected items), plus favorites only (♥).
 Tiles are laid out in rows (`flex-wrap`); the size button sets the tile height
 (60–480 px, also Ctrl/⌘ + mouse wheel) and *Aspect* / *Square*. The scroll position
 stays when you open an item and come back, or switch tabs. The detail view shows source
 and generation type (`mediaGenInput`: text → image, image → image,
-image → video …), links to the item's conversation / chain, and *Made from*,
-*Used in* and *Same request* (`responseId`).
+image → video …), links to the item's conversation / chain, **Lineage** (up to six levels
+before and after: what it was made from, and what was made from it), *Same request*
+(`responseId`), and – when it was made from a step with a similar prompt – a word diff
+*Changed from the step before* (otherwise that step's prompt).
+
+Data model: every asset has an optional `origin` (absent = Grok Imagine; prepared:
+`comfyui`, `hf`, `local`), and lineage only uses the generic links `inputs` / `parent`, so
+other sources can join later without changes to the views. Review decisions are `pick`
+(`keep` / `reject`), the archive state `listed` / `gone`.
 
 Everything comes from Grok's data, no guessing. The official data export has no
 conversation ids, inputs or upload flags; those come from **live sync**, which reads
@@ -97,8 +125,8 @@ conversation ids, inputs or upload flags; those come from **live sync**, which r
 (the list behind grok.com/files) before the Imagine post list. Both passes run
 independently; incremental runs stop after two pages that bring nothing new.
 
-Films – from collections to a longer film (tab **Films**):
-1. **Pool**: a film draws from one or more collections (New film / Edit pool).
+Storyboard and film (project → *Storyboard* tab):
+1. **Pool**: the project's assets (rejected ones left out).
 2. **Storyboard**: scenes in order. Each scene has a start frame from the pool, a video
    prompt (the image prompt is one tap away) and its clip. *Generate in Grok* copies the
    prompt and opens the start frame in Grok; after the next sync the videos made from that
@@ -179,8 +207,8 @@ becomes an item. The post id is the asset id, so files are fetched from
 That export has no aspect ratio, so tiles start square and get their real size
 once the file is downloaded.
 
-## Offline & downloads
-**Offline** tab → *Download all*. Every image and video is copied onto the device; the app
+## Backup & downloads
+**Backup** tab → *Download all*. Every image and video is copied onto the device; the app
 then works with no connection at all.
 - **Android app:** native downloads (no CORS limits) into the app's private storage
   (`files/media/<id>.<ext>`) plus a 384 px JPEG thumbnail per item (`files/thumbs/`) so the
@@ -191,27 +219,31 @@ then works with no connection at all.
 - Videos: HD / SD / off (off keeps them online-only to save space).
 - Automatic after each import and on app start (toggle), Wi-Fi-only mode, 1–6 parallel
   downloads, pause / resume / stop, retry failed, per-file progress.
-- **Per collection:** download for offline, or **Save to phone** → copies the files to
-  `Documents/Imagine Library/<collection>/` (Files app; browser: normal downloads).
+- **Per project:** download for offline, or **Save to phone** → copies the files to
+  `Documents/Imagine Library/<project>/` (Files app; browser: normal downloads).
+- **Archive:** a *full* live sync walks the whole asset list. Every asset in it is marked
+  as listed; an asset that was listed before and is missing from a later complete listing
+  was deleted on Grok – it stays here, marked *Archived* (Backup tab, Home, detail view).
+  Assets never seen in a listing (only from an old export) aren't judged.
   Also from the detail page and the multi-select bar (*Save*).
 - Downloads pause while Android puts the app in the background; keep it open for big runs.
 
 ## Features
-- Library: rows with adjustable tile size (aspect or square), day sections, filters (Images / Videos / Favorites / Not in a collection),
+- Library: rows with adjustable tile size (aspect or square), day sections, filters (Images / Videos / Favorites / Ungrouped / Rejected),
   progressive rendering for large libraries
-- Long-press a tile → multi-select → Add to collection / Group / Favorite / Copy links
+- Long-press a tile → multi-select → Add to project / Group / Favorite / Copy links
 - Every group in the library (conversation, chain, day) has a **Group** button:
-  adds the whole group to an existing or new collection (named after the group); groups
-  already fully in a collection show "In …". Not offered for "Without conversation id"
-- Collections are editable: rename (✎), a note per collection (e.g. where the scene goes next),
+  adds the whole group to an existing or new project (named after the group); groups
+  already fully in a project show "In …". Not offered for "Without conversation id"
+- Projects are editable: rename (✎), a note per project (e.g. where the scene goes next),
   *Add items* (opens the library in select mode), select items → Remove / Move to / Add to,
-  *Merge into…* another collection. In the overview, long-press collections → **Merge**
-  (the first selected one is kept, notes are combined) or Delete
+  *Merge into…* another project. In the overview, long-press projects → **Merge**
+  (the first selected one is kept; notes and storyboards are combined) or Delete
 - Detail: real image/video, favorite, 5-star rating, notes (searchable), chain, variations,
-  collections, metadata with copy, Open/Remix in Grok (Remix copies the prompt first)
+  projects, keep / reject, lineage, prompt diff, metadata with copy, Open/Remix in Grok
 - Search with highlights, scopes (All / Prompt / Notes / Metadata) and field filters:
   `seed:` `mode:` `model:` `kind:` `ratio:` `note:` `prompt:`
-- Collections: create, rename (tap title), delete, save a conversation / chain as a collection
+- Projects: create, rename (tap title), delete, save a conversation / chain as a project
 - Android back gesture/button navigates inside the app
 
 ## Project layout
@@ -222,7 +254,8 @@ src/lib/importer.ts            tolerant Grok export parser + merge
 src/lib/offline.svelte.ts      download queue, on-device storage, thumbnails, export
 src/lib/views.ts               date / conversation / chain views, filters
 src/lib/search.ts              query parsing, matching, highlight segments
-src/lib/screens/*.svelte       Library, Detail, Search, Collections, CollectionView, Offline, Sync (Import)
+src/lib/lineage.ts             lineage levels, prompt word diff, origin labels
+src/lib/screens/*.svelte       Home, Review, Library, Detail, Search, Collections (projects), CollectionView (project), Offline (Backup), Sync (Import)
 src/lib/components/*.svelte    Tile, Media, Chip, Toggle, Sheet, Icon…
 scripts/subset-icons.py        rebuilds the 42 KB Material Symbols subset from scripts/icons.txt
 android/                       Capacitor Android project

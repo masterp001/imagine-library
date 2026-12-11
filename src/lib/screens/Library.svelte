@@ -17,9 +17,26 @@
   const hideCollected = $derived(!!app.settings.hideCollected);
   // Item fields are read inside app.scan(): one dependency instead of ~14k per field.
   // Filtering and grouping run on app.lite (plain copies); i.ref is the live item.
+  // Rejected items (review) are hidden; the "Rejected" filter shows only them.
+  const showRej = $derived(!!app.settings.showRejected);
+  // The library stays mounted while other tabs are shown; it doesn't regroup in the
+  // background (e.g. for every decision on the review screen), only once it's shown again.
+  let lastBase: Lite[] = [];
+  let lastKey: unknown[] = [];
   const base = $derived.by(() => {
-    const vis = app.lite, fav = app.favOnly, hc = hideCollected;
-    return fav || hc ? app.scan(() => vis.filter((i) => (!fav || i.ref.fav) && (!hc || !i.ref.colls.length)), ...(fav ? (['fav'] as const) : []), ...(hc ? (['coll'] as const) : [])) : vis;
+    if (app.baseScreen !== 'library') return untrack(() => lastBase);
+    const vis = app.lite, fav = app.favOnly, hc = hideCollected, rej = showRej, anyRej = app.rejectedCount > 0;
+    if (!fav && !hc && !rej && !anyRej) return (lastBase = vis);
+    // Same inputs as last time (e.g. just coming back to the tab): keep the same list.
+    const key = [vis, fav, hc, rej, app.rev.pick, fav ? app.rev.fav : 0, hc ? app.rev.coll : 0];
+    if (key.length === lastKey.length && key.every((k, i) => k === lastKey[i])) return untrack(() => lastBase);
+    lastKey = key;
+    return (lastBase = app.scan(
+      () => vis.filter((i) => (rej ? i.ref.pick === 'reject' : i.ref.pick !== 'reject') && (!fav || i.ref.fav) && (!hc || !i.ref.colls.length)),
+      'pick',
+      ...(fav ? (['fav'] as const) : []),
+      ...(hc ? (['coll'] as const) : [])
+    ));
   });
   const bySource = $derived.by(() => {
     const src = app.source, b = base;
@@ -87,7 +104,7 @@
   // Render progressively so large libraries stay smooth on a phone.
   const STEP = 60;
   // Coming back to the library (e.g. from another tab) restores where you were.
-  const filterKey = $derived([view, newest, chainSort, app.source, app.kind, app.favOnly, hideCollected].join('|'));
+  const filterKey = $derived([view, newest, chainSort, app.source, app.kind, app.favOnly, hideCollected, showRej].join('|'));
   const restore = untrack(() => (app.libScroll.key === filterKey && app.libScroll.limit > 0 ? { ...app.libScroll } : null));
   let limit = $state(restore?.limit ?? STEP);
   let scroller = $state<HTMLDivElement>();
@@ -379,6 +396,10 @@
     <span class="mx-0.5 h-5 w-px flex-none bg-outline-variant"></span>
     <Chip label="Images · {num(kinds.image)}" on={app.kind === 'image'} onclick={() => (app.kind = app.kind === 'image' ? 'all' : 'image')} />
     <Chip label="Videos · {num(kinds.video)}" on={app.kind === 'video'} onclick={() => (app.kind = app.kind === 'video' ? 'all' : 'video')} />
+    {#if app.rejectedCount || showRej}
+      <span class="mx-0.5 h-5 w-px flex-none bg-outline-variant"></span>
+      <Chip label="Rejected · {num(app.rejectedCount)}" on={showRej} onclick={() => (app.settings.showRejected = !showRej)} />
+    {/if}
   </div>
 
   <div bind:this={scroller} onscroll={onScroll} onwheel={onWheel} class="min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
@@ -436,7 +457,7 @@
 
       {#if view === 'grouped'}
         <div class="px-1 pb-3 text-[13px] text-outline">
-          {num(grouped.stacks)} collection{grouped.stacks === 1 ? '' : 's'} · {num(grouped.loose)} ungrouped
+          {num(grouped.stacks)} project{grouped.stacks === 1 ? '' : 's'} · {num(grouped.loose)} ungrouped
         </div>
         {#if grouped.entries.length}
           <div class="flex flex-wrap" style:gap="{Math.max(2, Math.round(gSize / 40))}px" style:row-gap="{Math.max(6, Math.round(gSize / 16))}px">
@@ -488,7 +509,7 @@
                 type="button"
                 onclick={() => groupTo(sec.key)}
                 class="flex h-8 flex-none items-center gap-1 rounded-full border border-outline-variant bg-transparent pr-3 pl-2 text-[12px] font-medium text-on-variant"
-                aria-label="Add this {NOUN[view]} to a collection"
+                aria-label="Add this {NOUN[view]} to a project"
               >
                 <Icon name="library_add" size={16} /><span>Group</span>
               </button>

@@ -13,7 +13,7 @@
   type="button"
   onclick={() => app.nav('collection', { coll: id })}
   class="group relative h-full w-full cursor-pointer border-0 bg-transparent p-0 text-left"
-  aria-label="Collection {name}, {count} items"
+  aria-label="Project {name}, {count} items"
 >
   <!-- two cards peeking out behind the cover make it read as a stack -->
   <span class="absolute inset-x-[10%] -top-[5px] bottom-[10px] bg-surface-3 opacity-60" style:border-radius="{radius}px"></span>

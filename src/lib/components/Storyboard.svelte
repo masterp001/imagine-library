@@ -1,51 +1,23 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { app } from '../app.svelte';
-  import Icon from '../components/Icon.svelte';
-  import IconButton from '../components/IconButton.svelte';
-  import Media from '../components/Media.svelte';
+  import Icon from './Icon.svelte';
+  import IconButton from './IconButton.svelte';
+  import Media from './Media.svelte';
   import { exportFilm, exportSupported } from '../filmExport';
-  import { EMPTY_STRIPE, fmtDur, num, secondsOf } from '../format';
+  import { EMPTY_STRIPE, fmtDur, secondsOf } from '../format';
   import type { Item, Scene } from '../types';
 
   /**
-   * Storyboard of a film. Pool = the film's collections. Each scene: start frame from the
-   * pool → video prompt → generated in Grok → the clip (suggested after sync from the videos
-   * made from that frame). Clips play / export back to back.
+   * Storyboard of a project. Its assets are the pool. Each scene: start frame → video prompt →
+   * generated in Grok → the clip (suggested after sync from the videos made from that frame).
+   * The clips in order are the project's film: play / export back to back.
    */
-  const film = $derived(app.filmById(app.film));
-  const pool = $derived(film ? app.poolOf(film) : []);
+  const film = $derived(app.filmById(app.coll));
+  const pool = $derived(film ? app.collItems(film.id).filter((i) => i.pick !== 'reject') : []);
+  const scenes = $derived(film?.scenes ?? []);
   const clips = $derived(film ? app.filmClips(film) : []);
   const secs = $derived(clips.reduce((n, c) => n + secondsOf(c.dur), 0));
-  const collName = (id: string) => app.colls.find((c) => c.id === id)?.name;
-
-  // ---- rename ----
-  let renaming = $state(false);
-  let draft = $state('');
-  function commitName() {
-    if (film && draft.trim()) film.name = draft.trim();
-    renaming = false;
-  }
-  function focus(el: HTMLInputElement) {
-    el.focus();
-    el.select();
-  }
-
-  // ---- delete ----
-  let confirmDelete = $state(false);
-  function del() {
-    if (!film) return;
-    if (!confirmDelete) {
-      confirmDelete = true;
-      app.say('Tap delete again to remove this film (your assets stay)');
-      setTimeout(() => (confirmDelete = false), 3000);
-      return;
-    }
-    const name = film.name;
-    app.deleteFilm(film.id);
-    app.back();
-    app.say(`Deleted “${name}”`);
-  }
 
   // ---- scenes ----
   const item = (id?: string) => (id ? app.byId.get(id) : undefined);
@@ -124,68 +96,19 @@
 </script>
 
 {#if film}
-  <div class="flex min-h-0 flex-1 flex-col">
-    <div class="flex h-14 flex-none items-center gap-0.5 pr-1 pl-1">
-      <IconButton icon="arrow_back" label="Back" color="var(--color-on-surface)" onclick={() => app.back()} />
-      <div class="min-w-0 flex-1"></div>
+  <div class="flex flex-col gap-3">
+    <div class="flex items-center gap-2 rounded-2xl bg-surface-1 py-2 pr-2 pl-4">
+      <span class="flex min-w-0 flex-1 flex-col">
+        <span class="text-[15px] font-medium">Film</span>
+        <span class="text-[12px] text-on-variant">
+          {scenes.length} scene{scenes.length === 1 ? '' : 's'} · {clips.length} clip{clips.length === 1 ? '' : 's'} ready{secs ? ` · ${fmtDur(secs)}` : ''}
+        </span>
+      </span>
       <IconButton icon="play_circle" label="Play film" color={clips.length ? 'var(--color-on-surface)' : 'var(--color-outline)'} onclick={() => (clips.length ? app.playFilm(film.id) : app.say('No clips yet – generate or pick clips for the scenes'))} />
       <IconButton icon="download_2" label="Export film" color={clips.length && exportSupported() ? 'var(--color-on-surface)' : 'var(--color-outline)'} onclick={doExport} />
-      <IconButton icon="delete" label="Delete film" color={confirmDelete ? 'var(--color-fav)' : 'var(--color-on-surface)'} onclick={del} />
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto pb-[calc(40px+env(safe-area-inset-bottom))]">
-      <div class="mx-auto flex max-w-[860px] flex-col gap-3 px-4">
-        {#if renaming}
-          <input
-            bind:value={draft}
-            use:focus
-            onblur={commitName}
-            onkeydown={(e) => (e.key === 'Enter' ? commitName() : e.key === 'Escape' && (e.stopPropagation(), (renaming = false)))}
-            class="w-full border-0 border-b border-outline bg-transparent pb-1 text-[24px] font-medium text-on-surface outline-none"
-          />
-        {:else}
-          <button
-            type="button"
-            onclick={() => ((draft = film.name), (renaming = true))}
-            class="flex items-center gap-2 border-0 bg-transparent p-0 text-left text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-on-surface"
-            aria-label="Rename “{film.name}”"
-          >
-            <span class="min-w-0 break-words">{film.name}</span>
-            <span class="flex-none text-outline"><Icon name="edit" size={18} /></span>
-          </button>
-        {/if}
-        <div class="text-[13px] text-on-variant">
-          {film.scenes.length} scene{film.scenes.length === 1 ? '' : 's'} · {clips.length} clip{clips.length === 1 ? '' : 's'} ready{secs ? ` · ${fmtDur(secs)}` : ''}
-        </div>
-
-        <!-- pool -->
-        <div class="flex flex-col gap-2 rounded-2xl bg-surface-1 p-3">
-          <div class="flex items-center gap-2">
-            <span class="flex-1 text-[13px] font-medium text-on-variant">Pool · {num(pool.length)} items</span>
-            <button type="button" onclick={() => app.openPoolSheet(film.id)} class="h-8 rounded-full border border-outline-variant bg-transparent px-3 text-[12px] font-medium text-on-surface">
-              Edit pool
-            </button>
-          </div>
-          {#if film.pool.length}
-            <div class="flex flex-wrap gap-1.5">
-              {#each film.pool as id (id)}
-                {#if collName(id)}
-                  <button type="button" onclick={() => app.nav('collection', { coll: id })} class="h-7 rounded-full border-0 bg-surface-3 px-3 text-[12px] font-medium text-on-surface">
-                    {collName(id)}
-                  </button>
-                {/if}
-              {/each}
-            </div>
-          {:else}
-            <span class="text-[13px] text-outline">No collections yet – pick the collections this film draws from.</span>
-          {/if}
-        </div>
-
-        <div class="flex items-center pt-2">
-          <span class="flex-1 text-base font-medium">Storyboard</span>
-        </div>
-
-        {#each film.scenes as sc, n (sc.id)}
+        {#each scenes as sc, n (sc.id)}
           {@const start = item(sc.start)}
           {@const video = item(sc.video)}
           {@const cands = app.sceneCandidates(sc).filter((c) => c.id !== sc.video)}
@@ -196,7 +119,7 @@
                 {video ? `Clip ${video.dur ?? ''}` : start ? (start.kind === 'video' ? 'Clip' : 'Start frame set') : 'Empty scene'}
               </span>
               <IconButton icon="arrow_upward" label="Move scene up" size={36} color={n ? 'var(--color-on-variant)' : 'var(--color-surface-4)'} onclick={() => app.moveScene(film.id, sc.id, -1)} />
-              <IconButton icon="arrow_downward" label="Move scene down" size={36} color={n < film.scenes.length - 1 ? 'var(--color-on-variant)' : 'var(--color-surface-4)'} onclick={() => app.moveScene(film.id, sc.id, 1)} />
+              <IconButton icon="arrow_downward" label="Move scene down" size={36} color={n < scenes.length - 1 ? 'var(--color-on-variant)' : 'var(--color-surface-4)'} onclick={() => app.moveScene(film.id, sc.id, 1)} />
               <IconButton icon="close" label="Remove scene" size={36} color="var(--color-on-variant)" onclick={() => app.removeScene(film.id, sc.id)} />
             </div>
 
@@ -295,18 +218,14 @@
           onclick={() => pickStart()}
           class="flex h-12 items-center justify-center gap-2 rounded-full border border-dashed border-outline bg-transparent text-[14px] font-medium text-on-surface"
         >
-          <Icon name="add" size={20} />Add scene from pool
+          <Icon name="add" size={20} />Add scene
         </button>
         {#if !exportSupported()}
           <p class="m-0 px-1 text-[12px] leading-relaxed text-outline">
             Play the film here. Exporting it as one video file works in the Android and desktop app.
           </p>
         {/if}
-      </div>
-    </div>
   </div>
-{:else}
-  <div class="flex flex-1 items-center justify-center text-outline">Film not found</div>
 {/if}
 
 {#if exporting}

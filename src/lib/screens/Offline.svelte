@@ -3,6 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import Media from '../components/Media.svelte';
   import Toggle from '../components/Toggle.svelte';
+  import TileGrid from '../components/TileGrid.svelte';
   import { EMPTY_STRIPE, num } from '../format';
   import { desk } from '../desktop';
   import { fmtBytes, offline } from '../offline.svelte';
@@ -23,6 +24,12 @@
       return { ...c, its, can: can.length, have: can.filter((i) => offline.files[i.id]).length };
     })
   );
+
+  // ---- archive: what Grok no longer has ----
+  const gone = $derived(app.goneItems);
+  const goneLocal = $derived(gone.filter((i) => offline.files[i.id]).length);
+  const tracked = $derived(app.items.some((i) => i.listed));
+  let showGone = $state(false);
 
   let confirmDel = $state(false);
   function delAll() {
@@ -49,7 +56,7 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
   <div class="flex-none px-5 py-3">
-    <h1 class="m-0 text-[22px] font-medium tracking-[-0.02em]">Offline</h1>
+    <h1 class="m-0 text-[22px] font-medium tracking-[-0.02em]">Backup</h1>
   </div>
   <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
     <!-- status -->
@@ -139,10 +146,35 @@
       </div>
     {/if}
 
+    <!-- archive -->
+    <div class="flex flex-col gap-3 rounded-3xl bg-surface-1 p-4">
+      <div class="flex items-center gap-3">
+        <span class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-surface-3"><Icon name="inventory_2" size={22} /></span>
+        <div class="flex min-w-0 flex-1 flex-col">
+          <span class="text-[15px] font-medium">{gone.length ? `${num(gone.length)} deleted on Grok` : 'Archive'}</span>
+          <span class="text-[12px] text-outline">
+            {#if gone.length}
+              {num(goneLocal)} with a copy here{gone.length > goneLocal ? ` · ${num(gone.length - goneLocal)} without` : ''}
+            {:else if tracked}
+              Nothing deleted on Grok so far – checked with every full live sync.
+            {:else}
+              Run a full live sync once: after that the app notices assets you delete on Grok and keeps them here.
+            {/if}
+          </span>
+        </div>
+        {#if gone.length}
+          <button type="button" onclick={() => (showGone = !showGone)} class="h-8 flex-none rounded-full border border-outline-variant bg-transparent px-3 text-[12px] font-medium text-on-variant">{showGone ? 'Hide' : 'Show'}</button>
+        {/if}
+      </div>
+      {#if showGone && gone.length}
+        <TileGrid items={gone.slice(0, 120)} />
+      {/if}
+    </div>
+
     <!-- collections -->
     {#if colls.length}
       <div class="flex flex-col gap-1">
-        <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Collections</span>
+        <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Projects</span>
         <div class="flex flex-col rounded-3xl bg-surface-1 py-1.5">
           {#each colls as c (c.id)}
             <div class="flex items-center gap-3 py-1.5 pr-1.5 pl-4">
@@ -181,12 +213,12 @@
           {/each}
           {#if !allColls && app.colls.length > 20}
             <button type="button" onclick={() => (allColls = true)} class="mx-4 my-1.5 h-9 rounded-[18px] border-0 bg-surface-2 text-[13px] font-medium text-primary">
-              Show all {app.colls.length} collections
+              Show all {app.colls.length} projects
             </button>
           {/if}
         </div>
         <span class="px-1 pt-1 text-xs leading-normal text-outline">
-          <Icon name="download_2" size={13} /> saves a copy to {offline.desktop ? 'a folder you pick, as <folder>/<collection>' : offline.native ? 'Documents/Imagine Library/<collection> — visible in your Files app' : 'your Downloads'}.
+          <Icon name="download_2" size={13} /> saves a copy to {offline.desktop ? 'a folder you pick, as <folder>/<project>' : offline.native ? 'Documents/Imagine Library/<project> — visible in your Files app' : 'your Downloads'}.
         </span>
       </div>
     {/if}
@@ -329,7 +361,7 @@
       >
         <Icon name="delete" size={18} /><span>{confirmDel ? 'Tap to confirm' : `Delete offline copies (${fmtBytes(offline.bytes)})`}</span>
       </button>
-      <span class="px-1 pt-1 text-xs leading-normal text-outline">Your library, collections and notes stay.{offline.desktop ? '' : ' Keep the app open while a big download runs — Android pauses apps in the background.'}</span>
+      <span class="px-1 pt-1 text-xs leading-normal text-outline">Your library, projects and notes stay.{offline.desktop ? '' : ' Keep the app open while a big download runs — Android pauses apps in the background.'}</span>
     </div>
   </div>
 </div>

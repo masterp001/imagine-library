@@ -5,7 +5,7 @@
   import IconButton from './IconButton.svelte';
   import Media from './Media.svelte';
 
-  /** Full-screen grid to pick one asset from a film's pool (start frame / clip). */
+  /** Full-screen grid to pick one asset from a project (scene start frame / clip). */
   const p = $derived(app.assetPick);
   let kind = $state<'all' | 'image' | 'video'>('all');
   let limit = $state(90);
@@ -73,7 +73,7 @@
         {#if limit < items.length}<div bind:this={sentinel} class="h-10"></div>{/if}
       {:else}
         <div class="px-6 py-16 text-center text-sm text-outline">
-          Nothing in the pool yet. Add collections to this film's pool, or items to those collections.
+          Nothing in this project yet. Add items from the library first.
         </div>
       {/if}
     </div>

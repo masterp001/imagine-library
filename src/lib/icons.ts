@@ -79,6 +79,16 @@ export const ICONS = {
   skip_previous: 0xe045,
   replay: 0xe042,
   movie_edit: 0xf840,
+  home: 0xe88a,
+  thumb_up: 0xe817,
+  thumb_down: 0xe816,
+  rate_review: 0xe560,
+  cloud_alert: 0xf3cc,
+  inventory_2: 0xe1a1,
+  restore_from_trash: 0xe938,
+  difference: 0xeb7d,
+  expand_more: 0xe5cf,
+  done_all: 0xe877,
 } as const;
 
 export type IconName = keyof typeof ICONS;

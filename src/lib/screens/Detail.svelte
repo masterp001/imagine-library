@@ -7,13 +7,25 @@
   import { sync } from '../sync.svelte';
   import { genLabel, inputsOf, sourceOf } from '../views';
   import { fmtBytes, offline } from '../offline.svelte';
+  import { lineage, ORIGIN_LABEL, originOf, promptDiff } from '../lineage';
   import type { Item } from '../types';
 
   const it = $derived<Item | undefined>(app.byId.get(app.cur) ?? app.items[0]);
   // ---- exact relations from Grok's data ----
   const inputIds = $derived(it ? inputsOf(it) : []);
-  const madeFrom = $derived(inputIds.map((id) => app.byId.get(id)).filter((x): x is Item => !!x));
-  const usedIn = $derived(it ? (app.usedBy.get(it.id) ?? []) : []);
+  const tree = $derived(it ? lineage(it, app.byId, app.usedBy) : { up: [], down: [] });
+  const treeSize = $derived([...tree.up, ...tree.down].reduce((n, l) => n + l.items.length + l.more, 0));
+  /** The step this one was made from (first input with a prompt) and how the prompt changed. */
+  const prevStep = $derived.by(() => {
+    if (!it || !it.prompt.trim()) return null;
+    for (const id of inputIds) {
+      const src = app.byId.get(id);
+      const text = src ? app.promptOf(src).text : '';
+      if (src && text.trim() && text.trim() !== it.prompt.trim()) return { src, text, diff: promptDiff(text, it.prompt) };
+    }
+    return null;
+  });
+  let showDiff = $state(true);
   const sameRequest = $derived(it?.response ? (app.byResponse.get(it.response) ?? []).filter((x) => x.id !== it.id) : []);
   const chainKey = $derived(it ? app.index.chain.get(it.id) : undefined);
   const chainCount = $derived(chainKey ? (app.index.chainSize.get(chainKey) ?? 0) : 0);
@@ -42,6 +54,13 @@
 
   function setCur(id: string) {
     app.cur = id;
+  }
+
+  function pick(p: 'keep' | 'reject') {
+    if (!it) return;
+    const next = it.pick === p ? undefined : p;
+    app.setPick([it.id], next);
+    app.say(next === 'keep' ? 'Kept' : next === 'reject' ? 'Rejected · hidden in the library' : 'Decision removed');
   }
 
   // ---------- horizontal swipe through the list this was opened from ----------
@@ -124,6 +143,8 @@
     if (t.closest('input, textarea, [contenteditable]') || app.sheet) return;
     if (e.key === 'ArrowRight') go(-1);
     else if (e.key === 'ArrowLeft') go(1);
+    else if (it && e.key === 'k') pick('keep');
+    else if (it && e.key === 'x') pick('reject');
   }
 </script>
 
@@ -248,6 +269,38 @@
           {/if}
         </div>
 
+        {#if prevStep}
+          {@const d = prevStep.diff}
+          <div class="-mt-3 flex flex-col gap-1.5">
+            <button type="button" onclick={() => (showDiff = !showDiff)} class="flex items-center gap-1.5 self-start border-0 bg-transparent p-0 text-[13px] text-outline">
+              <Icon name="difference" size={16} />
+              <span>{d.similar >= 0.3 ? 'Changed from the step before' : 'Prompt of the step before'}</span>
+              <Icon name={showDiff ? 'expand_more' : 'chevron_right'} size={16} />
+            </button>
+            {#if showDiff}
+              <div class="rounded-2xl bg-surface-1 px-3.5 py-2.5 text-[14px] leading-[1.5] text-on-variant select-text">
+                {#if d.similar >= 0.3}
+                  {#each d.parts as part, n (n)}
+                    {#if part.t === 'add'}<span class="rounded bg-surface-4 px-0.5 text-on-surface">{part.s}</span>{:else if part.t === 'del'}<span class="text-outline line-through">{part.s}</span>{:else}<span>{part.s}</span>{/if}{' '}
+                  {/each}
+                {:else}
+                  <button type="button" onclick={() => setCur(prevStep.src.id)} class="border-0 bg-transparent p-0 text-left text-on-variant">{prevStep.text}</button>
+                {/if}
+              </div>
+            {/if}
+          </div>
+        {/if}
+
+        {#if it.gone}
+          <div class="flex items-center gap-3 rounded-[20px] border border-outline-variant py-3 pr-3 pl-4">
+            <span class="text-accent"><Icon name="inventory_2" size={22} /></span>
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="text-sm">Deleted on Grok</span>
+              <span class="text-xs text-outline">Missing from the listing since {dateTime(it.gone)}. {offline.files[it.id] ? 'Your copy here is the only one.' : 'No local copy – it may be gone for good.'}</span>
+            </span>
+          </div>
+        {/if}
+
         <div class="flex gap-2">
           <a
             href={it.grokUrl}
@@ -292,6 +345,23 @@
             {/if}
           </div>
         {/if}
+
+        <div class="flex gap-2">
+          {#each [['keep', 'Keep', 'thumb_up'], ['reject', 'Reject', 'thumb_down']] as [k, l, ic] (k)}
+            {@const on = it.pick === k}
+            <button
+              type="button"
+              onclick={() => pick(k as 'keep' | 'reject')}
+              aria-pressed={on}
+              class="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border text-[14px] font-medium"
+              style:background={on ? 'var(--color-on-surface)' : 'transparent'}
+              style:color={on ? 'var(--color-surface)' : 'var(--color-on-variant)'}
+              style:border-color={on ? 'transparent' : 'var(--color-outline-variant)'}
+            >
+              <Icon name={ic as 'thumb_up' | 'thumb_down'} size={18} fill={on} />{on ? (k === 'keep' ? 'Kept' : 'Rejected') : l}
+            </button>
+          {/each}
+        </div>
 
         <div class="flex items-center justify-between">
           <span class="text-sm text-on-variant">Rating</span>
@@ -355,18 +425,61 @@
           </div>
         {/snippet}
 
-        {#if inputIds.length}
-          {@render strip('Made from', madeFrom.length < inputIds.length ? `${inputIds.length - madeFrom.length} of ${inputIds.length} not in library` : `${inputIds.length} input${inputIds.length === 1 ? '' : 's'}`, madeFrom)}
-        {/if}
-        {#if usedIn.length}
-          {@render strip('Used in', `${usedIn.length} generation${usedIn.length === 1 ? '' : 's'}`, usedIn)}
+        {#if tree.up.length || tree.down.length}
+          <div class="flex flex-col gap-3">
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="text-base font-medium">Lineage</span>
+              <span class="text-right text-[13px] text-outline">
+                {tree.up.length} step{tree.up.length === 1 ? '' : 's'} before · {tree.down.length} after
+              </span>
+            </div>
+            <div class="flex flex-col">
+              {#snippet level(depth: number, list: Item[], note: string, current = false)}
+                <div class="flex items-center gap-2.5">
+                  <span class="w-7 flex-none text-right font-mono text-[11px] text-outline">{depth > 0 ? '+' + depth : depth || '·'}</span>
+                  <div class="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1">
+                    {#each list as v (v.id)}
+                      <button
+                        type="button"
+                        onclick={() => !current && setCur(v.id)}
+                        class="relative h-[64px] flex-none overflow-hidden rounded-xl border-0 bg-surface-2 p-0"
+                        style:width="{Math.round(64 * Math.min(1.8, Math.max(0.56, v.w / v.h)))}px"
+                        style:outline={current ? '2px solid var(--color-on-surface)' : 'none'}
+                        style:outline-offset="2px"
+                        style:opacity={v.pick === 'reject' && !current ? 0.4 : 1}
+                        aria-label={current ? 'This asset' : `Open ${v.kind}`}
+                      >
+                        <Media item={v} radius={12} />
+                        {#if v.kind === 'video'}<span class="absolute top-1 right-1 text-white"><Icon name="play_circle" size={14} fill /></span>{/if}
+                        {#if sourceOf(v) === 'upload'}<span class="absolute bottom-1 left-1 rounded-full bg-[rgba(0,0,0,0.72)] px-1 text-[9px] font-medium text-white">Upload</span>{/if}
+                      </button>
+                    {/each}
+                    {#if note}<span class="flex-none px-1 text-[12px] text-outline">{note}</span>{/if}
+                  </div>
+                </div>
+                {#if depth < (tree.down.at(-1)?.depth ?? 0)}
+                  <span class="ml-[46px] h-3 w-px bg-outline-variant"></span>
+                {/if}
+              {/snippet}
+              {#each tree.up as l (l.depth)}
+                {@render level(l.depth, l.items, [l.more ? `+${l.more}` : '', l.missing ? `${l.missing} not in library` : ''].filter(Boolean).join(' · '))}
+              {/each}
+              {@render level(0, [it], '', true)}
+              {#each tree.down as l (l.depth)}
+                {@render level(l.depth, l.items, l.more ? `+${l.more}` : '')}
+              {/each}
+            </div>
+            {#if treeSize > 1 && chainKey}
+              <span class="text-[12px] text-outline">Tap a step to open it. The whole chain: “Generation chain” above.</span>
+            {/if}
+          </div>
         {/if}
         {#if sameRequest.length}
           {@render strip('Same request', `${sameRequest.length + 1} results of one generation`, sameRequest)}
         {/if}
 
         <div class="flex flex-col gap-3">
-          <span class="text-base font-medium">Collections</span>
+          <span class="text-base font-medium">Projects</span>
           <div class="flex flex-wrap gap-2">
             {#each itColls as c (c.id)}
               <button
@@ -411,6 +524,7 @@
               </div>
             </div>
           {/snippet}
+          {@render row('Source', ORIGIN_LABEL[originOf(it)])}
           {@render row('Model', it.model)}
           {#if it.mode}{@render row('Mode', it.mode)}{/if}
           {#if it.seed != null}{@render row('Seed', String(it.seed), true, () => app.copy(String(it.seed), 'Seed copied'))}{/if}

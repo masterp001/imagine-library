@@ -3,6 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import IconButton from '../components/IconButton.svelte';
   import TileGrid from '../components/TileGrid.svelte';
+  import Storyboard from '../components/Storyboard.svelte';
   import { num } from '../format';
   import { offline } from '../offline.svelte';
   import { findGroup } from '../views';
@@ -12,12 +13,23 @@
     if (/^(c|ch):/.test(app.coll)) {
       const g = findGroup(app.visible, app.coll);
       const kind = app.coll.startsWith('ch:') ? 'Chain' : 'Conversation';
-      return { smart: true, name: g?.title ?? kind, kw: [] as string[], its: g?.items ?? [], sub: `${kind} · ${g?.sub ?? 'no items'}` };
+      return { smart: true, name: g?.title ?? kind, kw: [] as string[], its: g?.items ?? [], sub: `${kind} · ${g?.sub ?? 'no items'}`, note: '', scenes: 0 };
     }
     const c = app.colls.find((x) => x.id === app.coll);
     const its = c ? app.collItems(c.id) : [];
     const vids = its.filter((i) => i.kind === 'video').length;
-    return { smart: false, name: c?.name ?? 'Collection', kw: [] as string[], its, sub: `${its.length} items · ${vids} video${vids === 1 ? '' : 's'}`, note: c?.note ?? '' };
+    const kept = its.filter((i) => i.pick !== 'reject');
+    const rej = its.length - kept.length;
+    return {
+      smart: false,
+      name: c?.name ?? 'Project',
+      kw: [] as string[],
+      its: kept,
+      all: its,
+      sub: `${kept.length} items · ${vids} video${vids === 1 ? '' : 's'}${rej ? ` · ${rej} rejected hidden` : ''}`,
+      note: c?.note ?? '',
+      scenes: c?.scenes?.length ?? 0
+    };
   });
 
   const offState = $derived.by(() => {
@@ -47,12 +59,12 @@
   function save() {
     const id = app.newCollection(view.name, view.its.map((i) => i.id));
     app.coll = id;
-    app.say(`Saved “${view.name}” as a collection`);
+    app.say(`Saved “${view.name}” as a project`);
   }
   function del() {
     if (!confirmDelete) {
       confirmDelete = true;
-      app.say('Tap delete again to remove this collection');
+      app.say('Tap delete again to remove this project (its assets stay in the library)');
       setTimeout(() => (confirmDelete = false), 3000);
       return;
     }
@@ -137,8 +149,8 @@
     />
     {#if !view.smart}
       <IconButton icon="checklist" label="Select items" color="var(--color-on-surface)" onclick={() => app.startSelect()} />
-      <IconButton icon="merge" label="Merge into another collection" color="var(--color-on-surface)" onclick={mergeInto} />
-      <IconButton icon="delete" label="Delete collection" color={confirmDelete ? 'var(--color-fav)' : 'var(--color-on-surface)'} onclick={del} />
+      <IconButton icon="merge" label="Merge into another project" color="var(--color-on-surface)" onclick={mergeInto} />
+      <IconButton icon="delete" label="Delete project" color={confirmDelete ? 'var(--color-fav)' : 'var(--color-on-surface)'} onclick={del} />
     {/if}
   </div>
   {/if}
@@ -179,7 +191,7 @@
             onblur={commitNote}
             onkeydown={(e) => e.key === 'Escape' && (e.stopPropagation(), commitNote())}
             rows="3"
-            placeholder="Notes for this scene – idea, next steps, prompts to try…"
+            placeholder="Notes for this project – idea, next steps, prompts to try…"
             class="w-full resize-y rounded-2xl border-0 bg-surface-2 px-3.5 py-2.5 text-sm leading-normal text-on-surface outline-none select-text placeholder:text-outline"
           ></textarea>
         {:else if view.note}
@@ -208,12 +220,31 @@
             onclick={save}
             class="flex h-10 items-center gap-2 self-start rounded-full border-0 bg-primary-container pr-[18px] pl-3.5 text-sm font-medium text-on-primary-container"
           >
-            <Icon name="bookmark_add" size={18} /><span>Save as collection</span>
+            <Icon name="bookmark_add" size={18} /><span>Save as project</span>
           </button>
         </div>
       {/if}
     </div>
-    {#if view.its.length}
+    {#if !view.smart && !selecting}
+      <div class="px-2 pb-4">
+        <div class="flex w-max gap-0.5 rounded-full bg-surface-2 p-[3px]" role="tablist" aria-label="Project">
+          {#each [['assets', `Assets · ${num(view.its.length)}`], ['story', `Storyboard · ${view.scenes}`]] as [k, l] (k)}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={app.projectTab === k}
+              onclick={() => (app.projectTab = k as 'assets' | 'story')}
+              class="flex h-8 items-center rounded-full border-0 px-3.5 text-[13px] font-medium whitespace-nowrap"
+              style:background={app.projectTab === k ? 'var(--color-surface-4)' : 'transparent'}
+              style:color={app.projectTab === k ? 'var(--color-on-surface)' : 'var(--color-outline)'}
+            >{l}</button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+    {#if !view.smart && app.projectTab === 'story' && !selecting}
+      <div class="mx-auto max-w-[860px] px-1"><Storyboard /></div>
+    {:else if view.its.length}
       <TileGrid items={view.its} selectable={!view.smart} />
     {:else}
       <div class="px-6 py-12 text-center text-sm text-outline">Empty. Add items from the library or an asset's detail page.</div>

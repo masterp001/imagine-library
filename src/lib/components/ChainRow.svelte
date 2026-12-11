@@ -36,6 +36,7 @@
       style:border-radius="14px"
       style:outline={on ? '2px solid var(--color-on-surface)' : 'none'}
       style:outline-offset="2px"
+      style:opacity={c.pick === 'reject' && !on ? 0.4 : 1}
       aria-label="Step {n + 1}: {c.prompt || c.kind}"
     >
       <Media item={c} radius={14} />

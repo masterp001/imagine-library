@@ -279,6 +279,7 @@ class LiveSync {
       seen = 0,
       gained = 0,
       stale = 0;
+    const listed = new Set<string>();
     do {
       page++;
       this.note = `Asset list · page ${page} · ${seen.toLocaleString('en-US')} assets`;
@@ -286,6 +287,7 @@ class LiveSync {
       const assets = Array.isArray(data.assets) ? data.assets : [];
       const parsed = parseExport({ assets });
       seen += assets.length;
+      if (full) for (const p of parsed) listed.add(p.id);
       // New, or brings fields the library doesn't have yet.
       const news = parsed.filter((p) => {
         const prev = app.byId.get(p.id);
@@ -308,7 +310,12 @@ class LiveSync {
       token = typeof data.nextPageToken === 'string' ? data.nextPageToken : '';
       await sleep(page % 30 === 0 ? 5000 : 300);
     } while (token && !this.#stop);
-    return `Asset list: ${seen.toLocaleString('en-US')} checked, ${gained.toLocaleString('en-US')} new or enriched`;
+    // A complete listing tells what Grok no longer has (deleted there, kept here).
+    let gone = 0;
+    if (full && !token && !this.#stop && listed.size) {
+      gone = app.markListing(listed);
+    }
+    return `Asset list: ${seen.toLocaleString('en-US')} checked, ${gained.toLocaleString('en-US')} new or enriched${gone ? `, ${gone.toLocaleString('en-US')} deleted on Grok` : ''}`;
   }
 
   // ---------------- asset details: GET /rest/assets/<id> ----------------
