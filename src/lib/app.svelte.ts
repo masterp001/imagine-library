@@ -1,4 +1,5 @@
 import { chains, inheritedPrompt, inputsOf, sortByTime } from './views';
+import { buildIndex } from './search';
 import * as db from './db';
 import { untrack } from 'svelte';
 import { DEMO_COLLS, demoItems } from './demo';
@@ -124,6 +125,16 @@ class App {
     return inheritedPrompt(it, this.byId);
   }
 
+  /**
+   * Search index: plain lower-cased text per visible item (prompt incl. inherited, notes,
+   * metadata line, collection names). Rebuilt only when such data changes, so a keystroke
+   * is one quick pass over plain strings instead of formatting / looking up per item.
+   */
+  searchIndex = $derived.by(() => {
+    const lite = this.lite, names = this.collNames;
+    return this.scan(() => buildIndex(lite.map((l) => l.ref), names, (i) => this.promptOf(i).text), 'struct', 'coll', 'text');
+  });
+
   /** id → chain key, for "open this chain" from the detail view. */
   index = $derived.by(() => {
     const chain = new Map<string, string>(), chainSize = new Map<string, number>();
@@ -207,7 +218,7 @@ class App {
   });
 
   /** Per kind of field, so e.g. a favorite doesn't regroup the whole library. */
-  rev = $state({ struct: 0, fav: 0, coll: 0 });
+  rev = $state({ struct: 0, fav: 0, coll: 0, text: 0 });
 
   /**
    * Run `fn` without tracking item fields. It re-runs when the item list changes or when a
@@ -216,7 +227,7 @@ class App {
    *   fav    – favorites
    *   coll   – collection membership
    */
-  scan<T>(fn: () => T, ...kinds: ('struct' | 'fav' | 'coll')[]): T {
+  scan<T>(fn: () => T, ...kinds: ('struct' | 'fav' | 'coll' | 'text')[]): T {
     void this.items;
     for (const k of kinds.length ? kinds : (['struct'] as const)) void this.rev[k];
     return untrack(fn);
@@ -300,6 +311,12 @@ class App {
             for (const it of bucket()) for (const c of it.colls) void c;
           },
           () => this.rev.coll++
+        );
+        watch(
+          () => {
+            for (const it of bucket()) void it.prompt, it.notes, it.mode, it.seed, it.model, it.w, it.h;
+          },
+          () => this.rev.text++
         );
       }
       watch(

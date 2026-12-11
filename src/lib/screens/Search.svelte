@@ -3,7 +3,7 @@
   import Chip from '../components/Chip.svelte';
   import Icon from '../components/Icon.svelte';
   import Media from '../components/Media.svelte';
-  import { parseQuery, search, type Seg } from '../search';
+  import { find, parseQuery, toResult, type Seg } from '../search';
   import type { Scope } from '../types';
 
   const SCOPES: [Scope, string][] = [['all', 'All fields'], ['prompt', 'Prompt'], ['notes', 'Notes'], ['meta', 'Metadata']];
@@ -13,13 +13,44 @@
   let dq = $state(app.q);
   $effect(() => {
     const v = app.q;
-    const t = setTimeout(() => (dq = v), 120);
+    const t = setTimeout(() => (dq = v), 180);
     return () => clearTimeout(t);
   });
 
   const pq = $derived(parseQuery(dq, app.scope));
-  const results = $derived(search(app.visible, app.colls, new Map(), pq, (i) => app.promptOf(i).text));
-  const MAX = 200;
+  // Plain-string index (built once, kept until texts / collections change); matching is one quick pass.
+  const hits = $derived(pq.q ? find(app.searchIndex, pq) : []);
+  // Rows render in steps; highlighting is computed only for those.
+  const STEP = 60;
+  let shown = $state(STEP);
+  $effect(() => {
+    void hits;
+    shown = STEP;
+  });
+  const results = $derived(hits.slice(0, shown).map((h) => toResult(h, pq.q)));
+  let sentinel = $state<HTMLDivElement>();
+  $effect(() => {
+    if (!sentinel) return;
+    const io = new IntersectionObserver(
+      (e) => {
+        if (!e[0].isIntersecting || shown >= hits.length) return;
+        shown += STEP;
+        requestAnimationFrame(() => {
+          if (!sentinel) return;
+          io.unobserve(sentinel);
+          io.observe(sentinel);
+        });
+      },
+      { rootMargin: '500px' }
+    );
+    io.observe(sentinel);
+    return () => io.disconnect();
+  });
+  // Build the index while the screen is idle, before the first keystroke.
+  $effect(() => {
+    const id = setTimeout(() => void app.searchIndex, 50);
+    return () => clearTimeout(id);
+  });
   const recents = $derived(app.recents.length ? app.recents : SUGGEST);
 
   function setScope(k: Scope) {
@@ -29,7 +60,7 @@
 
   function open(id: string) {
     app.addRecent(app.q);
-    app.nav('detail', { cur: id, seq: results.map((r) => r.item.id) });
+    app.nav('detail', { cur: id, seq: hits.map((h) => h.e.item.id) });
   }
 
   let input = $state<HTMLInputElement>();
@@ -84,9 +115,9 @@
   <div class="min-h-0 flex-1 overflow-y-auto pb-[calc(110px+env(safe-area-inset-bottom))] lg:pb-12">
     {#if pq.q}
       <div class="px-5 pt-2 pb-1.5 text-[13px] text-outline">
-        {results.length.toLocaleString('en-US')} result{results.length === 1 ? '' : 's'} for “{pq.q}”{pq.field ? ' in ' + pq.field : ''}
+        {hits.length.toLocaleString('en-US')} result{hits.length === 1 ? '' : 's'} for “{pq.q}”{pq.field ? ' in ' + pq.field : ''}
       </div>
-      {#each results.slice(0, MAX) as r (r.item.id)}
+      {#each results as r (r.item.id)}
         <button type="button" onclick={() => open(r.item.id)} class="state-layer flex w-full gap-3.5 border-0 bg-transparent px-4 py-2.5 text-left">
           <div class="relative h-16 w-16 flex-none overflow-hidden rounded-[14px]">
             <Media item={r.item} radius={14} />
@@ -103,10 +134,8 @@
           </div>
         </button>
       {/each}
-      {#if results.length > MAX}
-        <div class="px-5 py-3 text-center text-[13px] text-outline">Showing the first {MAX}. Refine the search to narrow it down.</div>
-      {/if}
-      {#if results.length === 0}
+      {#if shown < hits.length}<div bind:this={sentinel} class="h-10"></div>{/if}
+      {#if hits.length === 0}
         <div class="flex flex-col items-center gap-2 px-8 py-16 text-center">
           <span class="text-outline-variant"><Icon name="search_off" size={40} /></span>
           <span class="text-base font-medium">No matches</span>

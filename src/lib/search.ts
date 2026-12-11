@@ -44,11 +44,23 @@ export function parseQuery(raw: string, scope: Scope): ParsedQuery {
   return { q, field, scope: field ? fieldScope[field] : scope };
 }
 
-export interface Result {
+/** One item, prepared for searching (all plain strings). */
+export interface Entry {
   item: Item;
-  segs: Seg[];
-  noteSegs: Seg[] | null;
-  metaSegs: Seg[];
+  prompt: string;
+  p: string;
+  notes: string;
+  n: string;
+  meta: string;
+  /** meta line + model, lower-cased */
+  m: string;
+  seed: string;
+  mode: string;
+  kind: string;
+  model: string;
+  ratio: string;
+  /** collection names, lower-cased */
+  c: string;
 }
 
 export function metaLine(i: Item): string {
@@ -57,32 +69,73 @@ export function metaLine(i: Item): string {
     .join(' · ');
 }
 
-export function search(items: Item[], colls: Collection[], groupNames: Map<string, string>, pq: ParsedQuery, promptOf: (i: Item) => string = (i) => i.prompt): Result[] {
-  const { q, field, scope } = pq;
-  if (!q) return [];
-  const out: Result[] = [];
-  for (const i of items) {
-    const meta = metaLine(i);
+export function buildIndex(items: Item[], collNames: Map<string, string>, promptOf: (i: Item) => string): Entry[] {
+  const out: Entry[] = new Array(items.length);
+  for (let k = 0; k < items.length; k++) {
+    const i = items[k];
     const prompt = promptOf(i);
-    const inPrompt = (scope === 'all' || scope === 'prompt') && prompt.toLowerCase().includes(q);
-    const inNote = (scope === 'all' || scope === 'notes') && i.notes.toLowerCase().includes(q);
-    const hay =
-      field === 'seed' ? String(i.seed ?? '')
-      : field === 'mode' ? (i.mode ?? '')
-      : field === 'kind' ? i.kind
-      : field === 'model' ? i.model
-      : field === 'ratio' ? `${i.w}:${i.h}`
-      : `${meta} ${i.model}`;
-    const inMeta = (scope === 'all' || scope === 'meta') && hay.toLowerCase().includes(q);
-    const other = colls.filter((c) => i.colls.includes(c.id)).map((c) => c.name).join(' ') + ' ' + (groupNames.get(i.id) ?? '');
-    const inOther = scope === 'all' && other.toLowerCase().includes(q);
-    if (!(inPrompt || inNote || inMeta || inOther)) continue;
-    out.push({
+    const meta = metaLine(i);
+    const notes = i.notes ?? '';
+    let c = '';
+    for (const id of i.colls) {
+      const name = collNames.get(id);
+      if (name) c += name.toLowerCase() + ' ';
+    }
+    out[k] = {
       item: i,
-      segs: segs(prompt || '(no prompt)', inPrompt ? q : ''),
-      noteSegs: inNote ? segs(i.notes, q) : null,
-      metaSegs: segs(meta, inMeta ? q : '')
-    });
+      prompt,
+      p: prompt.toLowerCase(),
+      notes,
+      n: notes.toLowerCase(),
+      meta,
+      m: `${meta} ${i.model}`.toLowerCase(),
+      seed: String(i.seed ?? ''),
+      mode: (i.mode ?? '').toLowerCase(),
+      kind: i.kind,
+      model: (i.model ?? '').toLowerCase(),
+      ratio: `${i.w}:${i.h}`,
+      c
+    };
   }
   return out;
+}
+
+/** A match; highlighted segments are made only for the rows shown (see `toResult`). */
+export interface Hit {
+  e: Entry;
+  inPrompt: boolean;
+  inNote: boolean;
+  inMeta: boolean;
+}
+
+export interface Result {
+  item: Item;
+  segs: Seg[];
+  noteSegs: Seg[] | null;
+  metaSegs: Seg[];
+}
+
+export function find(index: Entry[], pq: ParsedQuery): Hit[] {
+  const { q, field, scope } = pq;
+  if (!q) return [];
+  const all = scope === 'all';
+  const out: Hit[] = [];
+  for (const e of index) {
+    const inPrompt = (all || scope === 'prompt') && e.p.includes(q);
+    const inNote = (all || scope === 'notes') && e.n.includes(q);
+    const hay = field === 'seed' ? e.seed : field === 'mode' ? e.mode : field === 'kind' ? e.kind : field === 'model' ? e.model : field === 'ratio' ? e.ratio : e.m;
+    const inMeta = (all || scope === 'meta') && hay.includes(q);
+    const inOther = all && e.c.includes(q);
+    if (inPrompt || inNote || inMeta || inOther) out.push({ e, inPrompt, inNote, inMeta });
+  }
+  return out;
+}
+
+export function toResult(h: Hit, q: string): Result {
+  return {
+    item: h.e.item,
+    segs: segs(h.e.prompt || '(no prompt)', h.inPrompt ? q : ''),
+    noteSegs: h.inNote ? segs(h.e.notes, q) : null,
+    metaSegs: segs(h.e.meta, h.inMeta ? q : '')
+  };
 }
