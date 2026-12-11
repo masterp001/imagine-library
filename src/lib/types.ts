@@ -101,7 +101,9 @@ export interface Settings {
   hideRRated: boolean;
   loadMedia: boolean;
   /** Library view: by date, conversation, generation chain, or grouped (collections as stacks). */
-  view: 'date' | 'conversation' | 'chain' | 'grouped';
+  view: 'date' | 'dateConv' | 'chains' | 'videos' | 'grouped';
+  /** Chains view: most recently updated or longest first. */
+  chainSort?: 'recent' | 'longest';
   /** Sort direction for all views. */
   newestFirst: boolean;
   /** Tile height in px for the library / collection grids. */

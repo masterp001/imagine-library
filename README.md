@@ -64,14 +64,22 @@ columns, detail view with media left and info right, arrow keys / Esc.
   dialogs), `electron/preload.ts` (bridge), `src/lib/desktop.ts` (types).
 
 ## Views and filters
-Library → four views (`src/lib/views.ts`), each sorted newest or oldest first (⇅):
-- **Date** – grouped by day.
-- **Grouped** – your collections as stacks (cover, name, count) among the items that
-  aren't in one, by time; tap a stack to open the collection.
-- **Conversations** – grouped by `sourceConversationId` (title if the data has one).
-- **Chains** – connected by `inputAssets` / `rootAssetId` (plus parent links from live
-  sync), shown left to right in generation order, uploads marked. Filters pick chains
-  without cutting them apart.
+Library views (`src/lib/libraryViews.ts`). Every view is a flat list of sections – a
+heading (day, conversation, chain, video) plus its items as a wrapping grid or a
+left-to-right row – rendered the same way, in steps of 60 tiles:
+1. **Date** – grouped by day (⇅ newest / oldest first).
+2. **Date › Conversation** – days, and inside each day its conversations
+   (`sourceConversationId`, named after the conversation title or its first prompt) and
+   the items without one. *Auto-group* sits here.
+3. **Chains** – generation chains (`inputAssets` / `rootAssetId` / parent links) left to
+   right in the order they were made; sorted **Recent** (last updated first) or
+   **Longest**. Filters pick chains without cutting them apart.
+4. **Videos** – every generated video by creation date with its whole line: all sources
+   it was made from (any depth), the video (highlighted, scrolled into view) and what was
+   made from it afterwards.
+5. **Grouped** – collections as stacks among the items that aren't in one.
+Every section can be added to a collection as a whole (**Group**); sections already fully
+in a collection show "In …".
 
 Filters: **Not in a collection** (hides everything you've already sorted into a
 collection, so the rest is easy to group into scenes), **Generated / Uploads**

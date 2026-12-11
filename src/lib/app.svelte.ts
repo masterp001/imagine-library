@@ -46,6 +46,8 @@ function toLite(it: Item): Lite {
     inputs: it.inputs ? [...it.inputs] : undefined,
     parent: it.parent,
     response: it.response,
+    dur: it.dur,
+    rRated: it.rRated,
     root: it.root,
     w: it.w,
     h: it.h,

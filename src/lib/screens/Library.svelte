@@ -3,14 +3,15 @@
   import Chip from '../components/Chip.svelte';
   import Icon from '../components/Icon.svelte';
   import IconButton from '../components/IconButton.svelte';
-  import Media from '../components/Media.svelte';
   import StackTile from '../components/StackTile.svelte';
   import Tile from '../components/Tile.svelte';
   import TileGrid from '../components/TileGrid.svelte';
   import { num } from '../format';
   import { onMount, tick, untrack } from 'svelte';
   import type { Item } from '../types';
-  import { buildGroups, isView, sortByTime, sourceOf, VIEWS, type View } from '../views';
+  import { sortByTime, sourceOf } from '../views';
+  import { byChains, byDate, byDateConversation, byVideos, LIB_VIEWS, toLibView, type ChainSort, type LibView, type Section } from '../libraryViews';
+  import ChainRow from '../components/ChainRow.svelte';
 
   // ---- filters: favorites / not in a collection → source (generated / uploads) → image / video ----
   const hideCollected = $derived(!!app.settings.hideCollected);
@@ -56,18 +57,37 @@
     return { all: vis.length, videos: v, images: vis.length - v, uploads: up };
   });
 
-  // ---- view ----
-  const view = $derived<View>(isView(app.settings.view) ? app.settings.view : 'date');
+  // ---- view: every view is a list of sections (see libraryViews.ts) ----
+  const view = $derived<LibView>(toLibView(app.settings.view));
   const newest = $derived(app.settings.newestFirst ?? true);
-  const allGroups = $derived(view === 'grouped' ? [] : buildGroups(filtered, view, newest, app.lite));
+  const chainSort = $derived<ChainSort>(app.settings.chainSort ?? 'recent');
+  const sections = $derived.by<Section[]>(() => {
+    const f = filtered as Item[], ctx = app.lite as Item[];
+    if (view === 'dateConv') return byDateConversation(f, newest);
+    if (view === 'chains') return byChains(f, ctx, chainSort);
+    if (view === 'videos') return byVideos(f, ctx, newest);
+    if (view === 'grouped') return [];
+    return byDate(f, newest);
+  });
   const hasConv = $derived(filtered.some((i) => i.conv));
-  const inChains = $derived(allGroups.reduce((s, g) => s + (view === 'chain' ? g.items.length : 0), 0));
+  const summary = $derived.by(() => {
+    if (view === 'date') return `${num(sections.length)} day${sections.length === 1 ? '' : 's'} · ${num(filtered.length)} items`;
+    if (view === 'dateConv') {
+      const c = sections.filter((s) => s.conv).length, d = sections.filter((s) => s.level === 1).length;
+      return `${num(c)} conversation${c === 1 ? '' : 's'} on ${num(d)} day${d === 1 ? '' : 's'}`;
+    }
+    if (view === 'chains') return `${num(sections.length)} chain${sections.length === 1 ? '' : 's'} · ${num(sections.reduce((a, s) => a + s.items.length, 0))} items`;
+    if (view === 'videos') {
+      const w = sections.filter((s) => s.items.length > 1).length;
+      return `${num(sections.length)} video${sections.length === 1 ? '' : 's'} · ${num(w)} with a chain`;
+    }
+    return '';
+  });
 
   // Render progressively so large libraries stay smooth on a phone.
-  // Rendered in steps: a phone shows ~15 tiles at a time, more only costs taps.
   const STEP = 60;
   // Coming back to the library (e.g. from another tab) restores where you were.
-  const filterKey = $derived([view, newest, app.source, app.kind, app.favOnly, hideCollected].join('|'));
+  const filterKey = $derived([view, newest, chainSort, app.source, app.kind, app.favOnly, hideCollected].join('|'));
   const restore = untrack(() => (app.libScroll.key === filterKey && app.libScroll.limit > 0 ? { ...app.libScroll } : null));
   let limit = $state(restore?.limit ?? STEP);
   let scroller = $state<HTMLDivElement>();
@@ -114,55 +134,54 @@
     e.preventDefault();
     setSize(tileSize * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
   }
-  const groups = $derived.by(() => {
-    const out: { key: string; title: string; sub: string; items: Item[]; total: number }[] = [];
-    let shown = 0;
-    for (const g of allGroups) {
-      if (shown >= limit) break;
-      const take = (g.items.slice(0, Math.max(0, limit - shown)) as Lite[]).map((l) => l.ref);
-      shown += take.length;
-      out.push({ key: g.key, title: g.title, sub: g.sub, items: take, total: g.items.length });
+  // Rendered in steps (a phone shows ~15 tiles at a time); items of a section are mapped to
+  // the live items only for what is shown.
+  const shown = $derived.by(() => {
+    const out: (Section & { live: Item[] })[] = [];
+    let count = 0;
+    for (const sec of sections) {
+      if (count >= limit) break;
+      const take = sec.layout === 'grid' ? sec.items.slice(0, Math.max(0, limit - count)) : sec.items;
+      count += Math.max(1, take.length);
+      out.push({ ...sec, live: (take as Lite[]).map((l) => l.ref) });
     }
     return out;
   });
-  // ---- a whole group (conversation, session, chain, day) → collection ----
-  const groupById = $derived(new Map(allGroups.map((g) => [g.key, g])));
-  const VIEW_NOUN: Record<View, string> = { date: 'day', conversation: 'conversation', chain: 'chain', grouped: 'group' };
+  const sectionByKey = $derived(new Map(sections.map((s) => [s.key, s])));
+  const NOUN: Record<LibView, string> = { date: 'day', dateConv: 'conversation', chains: 'chain', videos: 'chain', grouped: 'group' };
 
-  /** Collections that already hold every item of the rendered groups. */
+  /** Collections that already hold every item of the shown sections. */
   const groupColls = $derived.by(() => {
-    const keys = groups.map((g) => g.key), by = groupById, names = app.collNames;
+    const list = shown.filter((s) => s.groupable && s.items.length), names = app.collNames;
     return app.scan(() => {
       const m = new Map<string, string[]>();
-      for (const k of keys) {
-        const items = by.get(k)?.items as Lite[] | undefined;
-        if (!items?.length) continue;
+      for (const sec of list) {
+        const items = sec.items as Lite[];
         let common = new Set(items[0].ref.colls);
         for (let i = 1; i < items.length && common.size; i++) {
           const c = items[i].ref.colls;
           common = new Set([...common].filter((x) => c.includes(x)));
         }
         const found = [...common].map((c) => names.get(c)).filter((x): x is string => !!x);
-        if (found.length) m.set(k, found);
+        if (found.length) m.set(sec.key, found);
       }
       return m;
     }, 'coll');
   });
 
   function groupTo(key: string) {
-    const g = groupById.get(key);
-    if (!g) return;
-    const ids = g.items.map((i) => i.id);
-    const noun = VIEW_NOUN[view];
-    const name = g.title.length > 60 ? g.title.slice(0, 57) + '…' : g.title;
+    const sec = sectionByKey.get(key);
+    if (!sec) return;
+    const ids = sec.items.map((i) => i.id);
+    const name = sec.title.length > 60 ? sec.title.slice(0, 57) + '…' : sec.title;
     app.openPicker({
-      title: `Add this ${noun} (${ids.length}) to`,
+      title: `Add this ${NOUN[view]} (${ids.length}) to`,
       exclude: [],
       allowNew: true,
       newName: name,
       run: (id) => {
         app.addToCollection(id, ids);
-        if (key.startsWith('c:')) app.linkConversation(id, key.slice(2));
+        if (sec.conv) app.linkConversation(id, sec.conv);
         app.back();
         app.say(`Added ${num(ids.length)} to “${app.colls.find((c) => c.id === id)?.name}”`);
       }
@@ -218,11 +237,14 @@
   const gRatio = (e: { w: number; h: number }) => (app.settings.layout === 'grid' ? 1 : Math.min(2, Math.max(0.5, e.w / e.h || 1)));
   const gSeq = () => grouped.order;
 
-  const shownTotal = $derived(view === 'grouped' ? grouped.entries.length : allGroups.reduce((s, g) => s + g.items.length, 0));
+  const shownTotal = $derived(view === 'grouped' ? grouped.entries.length : sections.reduce((a, s) => a + Math.max(1, s.items.length), 0));
 
-  // Swipe order in the detail view follows the current view.
-  const order = $derived(allGroups.flatMap((g) => g.items.map((i) => i.id)));
-  const seq = () => order;
+  // Swipe order in the detail view follows the current view (each item once).
+  function seq(): string[] {
+    const seen = new Set<string>();
+    for (const s of sections) for (const i of s.items) seen.add(i.id);
+    return [...seen];
+  }
 
 
   let sentinel = $state<HTMLDivElement>();
@@ -249,7 +271,7 @@
     app.selected = filtered.map((i) => i.id);
   }
 
-  function setView(v: View) {
+  function setView(v: LibView) {
     app.settings.view = v;
   }
 </script>
@@ -300,20 +322,18 @@
   {/if}
 
   <!-- view switcher -->
-  <div class="flex-none px-3 pb-2">
-    <div class="flex gap-0.5 rounded-full bg-surface-2 p-[3px] lg:max-w-[520px]" role="tablist" aria-label="View">
-      {#each VIEWS as [v, l] (v)}
+  <div class="no-scrollbar flex-none overflow-x-auto px-3 pb-2">
+    <div class="flex w-max gap-0.5 rounded-full bg-surface-2 p-[3px]" role="tablist" aria-label="View">
+      {#each LIB_VIEWS as [v, l] (v)}
         <button
           type="button"
           role="tab"
           aria-selected={view === v}
           onclick={() => setView(v)}
-          class="flex h-8 min-w-0 flex-1 items-center justify-center rounded-full border-0 px-2 text-[13px] font-medium transition-colors duration-150"
+          class="flex h-8 flex-none items-center justify-center rounded-full border-0 px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150"
           style:background={view === v ? 'var(--color-surface-4)' : 'transparent'}
           style:color={view === v ? 'var(--color-on-surface)' : 'var(--color-outline)'}
-        >
-          <span class="truncate">{l}</span>
-        </button>
+        >{l}</button>
       {/each}
     </div>
   </div>
@@ -373,33 +393,45 @@
         </div>
       </div>
     {:else}
-      {#if (view === 'conversation' && !hasConv && filtered.length) || (view === 'chain' && !allGroups.length && filtered.length)}
+      {#if (view === 'dateConv' && !hasConv && filtered.length) || ((view === 'chains' || view === 'videos') && !sections.some((x) => x.items.length > 1) && filtered.length)}
         <div class="mx-1 mb-5 flex gap-3 rounded-3xl bg-surface-1 p-4 text-[13px] leading-normal text-on-variant">
-          <span class="flex-none text-primary"><Icon name="info" size={20} /></span>
+          <span class="flex-none text-on-surface"><Icon name="info" size={20} /></span>
           <span>
-            {view === 'conversation' ? 'No conversation ids yet.' : 'No generation chains yet.'}
-            These come from Grok's asset data ({view === 'conversation' ? 'sourceConversationId' : 'inputAssets / rootAssetId'}), which the official data export doesn't include.
+            {view === 'dateConv' ? 'No conversation ids yet.' : 'No generation chains yet.'}
+            These come from Grok's asset data ({view === 'dateConv' ? 'sourceConversationId' : 'inputAssets / rootAssetId'}), which the official data export doesn't include.
             Run <b class="text-on-surface">Live sync</b> in the Import tab to fetch them.
           </span>
         </div>
       {/if}
-      {#if view === 'conversation' && allGroups.length}
-        <div class="flex items-center gap-2 px-1 pb-3 text-[13px] text-outline">
-          <span class="min-w-0 flex-1">{num(allGroups.filter((g) => g.key !== 'c:none').length)} conversations</span>
-          <button
-            type="button"
-            onclick={() => app.setAutoGroup(!app.settings.autoGroupConv)}
-            aria-pressed={!!app.settings.autoGroupConv}
-            class="flex h-8 items-center gap-1.5 rounded-2xl border-0 px-3 text-[13px] font-medium"
-            style:background={app.settings.autoGroupConv ? 'var(--color-secondary-container)' : 'var(--color-surface-2)'}
-            style:color={app.settings.autoGroupConv ? 'var(--color-on-secondary-container)' : 'var(--color-on-variant)'}
-          >
-            <Icon name={app.grouping ? 'hourglass_empty' : app.settings.autoGroupConv ? 'check' : 'auto_awesome_motion'} size={16} />{app.grouping ? 'Grouping…' : 'Auto-group'}
-          </button>
+      {#if view !== 'grouped' && sections.length}
+        <div class="flex min-h-8 items-center gap-2 px-1 pb-3 text-[13px] text-outline">
+          <span class="min-w-0 flex-1">{summary}</span>
+          {#if view === 'dateConv'}
+            <button
+              type="button"
+              onclick={() => app.setAutoGroup(!app.settings.autoGroupConv)}
+              aria-pressed={!!app.settings.autoGroupConv}
+              class="flex h-8 flex-none items-center gap-1.5 rounded-full border-0 px-3 text-[13px] font-medium"
+              style:background={app.settings.autoGroupConv ? 'var(--color-secondary-container)' : 'var(--color-surface-2)'}
+              style:color={app.settings.autoGroupConv ? 'var(--color-on-secondary-container)' : 'var(--color-on-variant)'}
+            >
+              <Icon name={app.grouping ? 'hourglass_empty' : app.settings.autoGroupConv ? 'check' : 'auto_awesome_motion'} size={16} />{app.grouping ? 'Grouping…' : 'Auto-group'}
+            </button>
+          {:else if view === 'chains'}
+            <div class="flex flex-none gap-0.5 rounded-full bg-surface-2 p-[3px]" role="group" aria-label="Sort chains">
+              {#each [['recent', 'Recent'], ['longest', 'Longest']] as [k, l] (k)}
+                <button
+                  type="button"
+                  aria-pressed={chainSort === k}
+                  onclick={() => (app.settings.chainSort = k as ChainSort)}
+                  class="h-7 rounded-full border-0 px-3 text-[12px] font-medium"
+                  style:background={chainSort === k ? 'var(--color-surface-4)' : 'transparent'}
+                  style:color={chainSort === k ? 'var(--color-on-surface)' : 'var(--color-outline)'}
+                >{l}</button>
+              {/each}
+            </div>
+          {/if}
         </div>
-      {/if}
-      {#if view === 'chain' && allGroups.length}
-        <div class="px-1 pb-3 text-[13px] text-outline">{num(allGroups.length)} chain{allGroups.length === 1 ? '' : 's'} · {num(inChains)} items · left to right in the order they were made</div>
       {/if}
 
       {#if view === 'grouped'}
@@ -428,65 +460,55 @@
           </div>
         {/if}
       {/if}
-      {#each groups as grp (grp.key)}
-        <section class="flex flex-col gap-2 pb-5 [contain-intrinsic-size:auto_480px] [content-visibility:auto]">
-          <div class="flex items-start gap-1 pl-1">
+      {#each shown as sec (sec.key)}
+        <section
+          class="flex flex-col gap-2 [contain-intrinsic-size:auto_320px] [content-visibility:auto]"
+          class:pb-6={sec.level === 1 && sec.layout !== 'none'}
+          class:pb-1={sec.layout === 'none'}
+          class:pt-1={sec.layout === 'none'}
+          class:pb-5={sec.level === 2}
+          class:ml-1={sec.level === 2}
+          class:border-l-2={sec.level === 2}
+          class:border-outline-variant={sec.level === 2}
+          class:pl-3={sec.level === 2}
+        >
+          <div class="flex items-start gap-2 pl-1">
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span class="line-clamp-2 text-base font-medium">{grp.title}</span>
-              <span class="text-[13px] text-outline">{grp.sub}</span>
-              {#if groupColls.get(grp.key)}
-                <span class="flex items-center gap-1 text-[12px] font-medium text-primary">
+              <span class="line-clamp-2 font-medium {sec.level === 1 ? 'text-[17px] leading-snug tracking-[-0.01em]' : 'text-[14px] leading-snug'}">{sec.title}</span>
+              <span class="text-[12px] text-outline">{sec.sub}</span>
+              {#if groupColls.get(sec.key)}
+                <span class="flex items-center gap-1 text-[12px] font-medium text-on-variant">
                   <Icon name="folder" size={14} />
-                  <span class="truncate">In {groupColls.get(grp.key)!.join(', ')}</span>
+                  <span class="truncate">In {groupColls.get(sec.key)!.join(', ')}</span>
                 </span>
               {/if}
             </div>
-            {#if !app.selecting && grp.key !== 'c:none'}
+            {#if !app.selecting && sec.groupable}
               <button
                 type="button"
-                onclick={() => groupTo(grp.key)}
-                class="flex h-8 flex-none items-center gap-1 rounded-2xl border border-outline-variant bg-transparent pr-3 pl-2 text-[12px] font-medium text-on-variant"
-                aria-label="Add this {VIEW_NOUN[view]} to a collection"
+                onclick={() => groupTo(sec.key)}
+                class="flex h-8 flex-none items-center gap-1 rounded-full border border-outline-variant bg-transparent pr-3 pl-2 text-[12px] font-medium text-on-variant"
+                aria-label="Add this {NOUN[view]} to a collection"
               >
                 <Icon name="library_add" size={16} /><span>Group</span>
               </button>
             {/if}
           </div>
-          {#if view === 'chain'}
-            <!-- A chain reads left to right: input → result → result … -->
-            <div class="-mx-3 flex items-center gap-1 overflow-x-auto px-3 pb-1">
-              {#each grp.items as c, n (c.id)}
-                {#if n > 0}<span class="flex-none text-outline"><Icon name="arrow_forward" size={18} /></span>{/if}
-                <button
-                  type="button"
-                  onclick={() => app.nav('detail', { cur: c.id, seq: order })}
-                  class="relative flex-none overflow-hidden rounded-[14px] border-0 bg-surface-2 p-0"
-                  style:height="{tileSize}px"
-                  style:width="{Math.round(tileSize * (app.settings.layout === 'grid' ? 1 : Math.min(Math.max(c.w / c.h, 0.5), 2)))}px"
-                  aria-label="Step {n + 1}: {c.prompt || c.kind}"
-                >
-                  <Media item={c} radius={14} />
-                  <span class="absolute top-1.5 left-1.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-[11px] bg-primary px-1.5 text-[11px] font-medium text-on-primary">{n + 1}</span>
-                  {#if c.kind === 'video'}<span class="absolute top-1.5 right-1.5 text-white"><Icon name="play_circle" size={18} fill /></span>{/if}
-                  {#if sourceOf(c) === 'upload'}
-                    <span class="absolute bottom-1.5 left-1.5 rounded-md bg-[rgba(0,0,0,0.72)] px-1.5 py-0.5 text-[10px] font-medium text-white">UPLOAD</span>
-                  {/if}
-                </button>
-              {/each}
-            </div>
-          {:else}
-            <TileGrid items={grp.items} selectable {seq} />
-          {/if}
-          {#if grp.items.length < grp.total}
-            <div class="px-1 text-[13px] text-outline">… {num(grp.total - grp.items.length)} more below</div>
+          {#if sec.layout === 'row'}
+            <ChainRow items={sec.live} focus={sec.focus} size={tileSize} {seq} />
+          {:else if sec.layout === 'grid'}
+            <TileGrid items={sec.live} selectable {seq} />
+            {#if sec.live.length < sec.items.length}
+              <div class="px-1 text-[12px] text-outline">… {num(sec.items.length - sec.live.length)} more below</div>
+            {/if}
           {/if}
         </section>
       {:else}
-        {#if view !== 'grouped' && !(view === 'chain' && filtered.length)}
+        {#if view !== 'grouped'}
           <div class="flex flex-col items-center gap-2 px-8 py-16 text-center">
             <span class="text-outline-variant"><Icon name="search_off" size={40} /></span>
             <span class="text-base font-medium">Nothing here</span>
-            <span class="text-sm text-outline">No items match these filters.</span>
+            <span class="text-sm text-outline">{view === 'videos' ? 'No generated videos match these filters.' : view === 'chains' ? 'No chains match these filters.' : 'No items match these filters.'}</span>
           </div>
         {/if}
       {/each}
