@@ -163,14 +163,6 @@
         if (!sel.length) return app.say('Select items first');
         offline.exportItems([...sel], 'Selection');
       }
-    },
-    {
-      icon: 'link',
-      label: 'Links',
-      run: () => {
-        if (!sel.length) return app.say('Select items first');
-        app.copy(sel.map((id) => app.byId.get(id)?.grokUrl).filter(Boolean).join('\n'), `${sel.length} Grok links copied`);
-      }
     }
   ];
 

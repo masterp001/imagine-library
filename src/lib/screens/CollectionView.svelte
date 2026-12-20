@@ -141,12 +141,6 @@
       onclick={downloadAll}
     />
     <IconButton icon="download_2" label={offline.saveLabel} color="var(--color-on-surface)" onclick={() => offline.exportItems(view.its.map((i) => i.id), view.name)} />
-    <IconButton
-      icon="link"
-      label="Copy all Grok links"
-      color="var(--color-on-surface)"
-      onclick={() => app.copy(view.its.map((i) => i.grokUrl).join('\n'), `${view.its.length} Grok links copied`)}
-    />
     {#if !view.smart}
       <IconButton icon="checklist" label="Select items" color="var(--color-on-surface)" onclick={() => app.startSelect()} />
       <IconButton icon="merge" label="Merge into another project" color="var(--color-on-surface)" onclick={mergeInto} />

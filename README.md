@@ -235,7 +235,7 @@ then works with no connection at all.
 ## Features
 - Library: rows with adjustable tile size (aspect or square), day sections, filters (Images / Videos / Favorites / Ungrouped / Rejected),
   progressive rendering for large libraries
-- Long-press a tile → multi-select → Add to project / Group / Favorite / Copy links
+- Long-press a tile → multi-select → Add to project / Group / Favorite / Save
 - Every group in the library (conversation, chain, day) has a **Group** button:
   adds the whole group to an existing or new project (named after the group); groups
   already fully in a project show "In …". Not offered for "Without conversation id"

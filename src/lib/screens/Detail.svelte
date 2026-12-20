@@ -182,7 +182,6 @@
         color={it.fav ? 'var(--color-fav)' : 'var(--color-on-surface)'}
         onclick={() => (it.fav = !it.fav)}
       />
-      <IconButton icon="link" label="Copy link" color="var(--color-on-surface)" onclick={() => app.copy(it.grokUrl, 'Grok link copied')} />
       <IconButton icon="share" label="Share" color="var(--color-on-surface)" onclick={() => app.share(it.grokUrl)} />
     </div>
 
@@ -530,7 +529,7 @@
           {#if it.seed != null}{@render row('Seed', String(it.seed), true, () => app.copy(String(it.seed), 'Seed copied'))}{/if}
           {@render row('Aspect', `${it.w}:${it.h}`)}
           {@render row('Created', dateTime(it.createdAt))}
-          {@render row('Grok ID', grokId, true, () => app.copy(it.grokUrl, 'Grok link copied'))}
+          {@render row('Grok ID', grokId, true)}
           {#if it.mediaUrl}{@render row('Asset', it.mediaUrl.replace(/^https?:\/\//, ''), true, () => app.copy(it.mediaUrl!, 'Asset URL copied'))}{/if}
         </div>
       </div>
