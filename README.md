@@ -108,8 +108,8 @@ Filters: **Ungrouped** (hides everything you've already sorted into a project),
 Tiles are laid out in rows (`flex-wrap`); the size button sets the tile height
 (60–480 px, also Ctrl/⌘ + mouse wheel) and *Aspect* / *Square*. The scroll position
 stays when you open an item and come back, or switch tabs. The detail view shows source
-and generation type (`mediaGenInput`: text → image, image → image,
-image → video …), links to the item's conversation / chain, **Lineage** (up to six levels
+and generation type (`mediaGenInput`: text-to-image, image edit, text-to-video,
+image-to-video …), links to the item's conversation / chain, **Lineage** (up to six levels
 before and after: what it was made from, and what was made from it), *Same request*
 (`responseId`), and – when it was made from a step with a similar prompt – a word diff
 *Changed from the step before* (otherwise that step's prompt).
@@ -245,9 +245,12 @@ then works with no connection at all.
   (the first selected one is kept; notes and storyboards are combined) or Delete
 - Detail: real image/video, favorite, 5-star rating, notes (searchable), chain, variations,
   projects, keep / reject, lineage, prompt diff, metadata with copy, Open/Remix in Grok
-- Search results sorted **Newest / Oldest / Prompt type** (generation type: text → image,
-  image → image, text → video, image → video …, then uploads and unknown, with a heading per
-  type) and optionally **grouped by prompt** (same words, ignoring case / spacing / trailing
+- Search results sorted **Newest / Oldest / Prompt type** – Grok's generation type:
+  text-to-image, image edit, text-to-video, image-to-video (also video edit / extend and
+  template when Grok reports them), then uploads, with a heading per type. Without
+  `mediaGenInput` (official export) the type comes from the links: an image made from an
+  image = image edit, a video made from an image = image-to-video; the rest shows as
+  "type not fetched yet" until live sync fetches the asset details and optionally **grouped by prompt** (same words, ignoring case / spacing / trailing
   punctuation): one row per prompt with the number of results, their types and date range;
   tap to expand all results. The detail view steps through results in the order shown.
 - Search with highlights, scopes (All / Prompt / Notes / Metadata) and field filters:

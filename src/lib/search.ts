@@ -144,17 +144,26 @@ export function toResult(h: Hit, q: string): Result {
 // ---------------- sorting and grouping results ----------------
 
 /**
- * Prompt type: how the asset was generated (mediaGenInput key, e.g. text → image,
- * image → video); uploads and items without that information get their own type.
+ * Prompt type: Grok's generation type (mediaGenInput: text-to-image, image edit,
+ * text-to-video, image-to-video …). Without it (e.g. only from the official export) it's
+ * read from the links where they say enough: an image made from another image is an
+ * image edit, a video made from an image is image-to-video. Everything else stays unknown
+ * until live sync fetches the asset details.
  */
 export function promptType(i: Item): string {
   if (i.source === 'upload') return 'Upload';
-  return genLabel(i.gen) ?? (i.kind === 'video' ? 'Video · type unknown' : 'Image · type unknown');
+  const g = genLabel(i.gen);
+  if (g) return g;
+  const fromSource = (i.inputs?.length ?? 0) > 0 || !!i.parent;
+  if (fromSource) return i.kind === 'video' ? 'Image-to-video' : 'Image edit';
+  return UNKNOWN[i.kind];
 }
-const TYPE_ORDER = ['Text → image', 'Image → image', 'Text → video', 'Image → video', 'Template'];
+const UNKNOWN = { image: 'Image · type not fetched yet', video: 'Video · type not fetched yet' } as const;
+export const isUnknownType = (t: string) => t === UNKNOWN.image || t === UNKNOWN.video;
+const TYPE_ORDER = ['Text-to-image', 'Image edit', 'Text-to-video', 'Image-to-video', 'Video edit', 'Video extend', 'Template'];
 export function typeRank(t: string): number {
   const n = TYPE_ORDER.indexOf(t);
-  return n >= 0 ? n : t === 'Upload' ? 90 : t.includes('unknown') ? 95 : 50;
+  return n >= 0 ? n : t === 'Upload' ? 90 : isUnknownType(t) ? 95 : 50;
 }
 
 /** Same prompt = same words, ignoring case, spacing and trailing punctuation. */

@@ -4,7 +4,7 @@
   import Icon from '../components/Icon.svelte';
   import Media from '../components/Media.svelte';
   import { dayLabel, num } from '../format';
-  import { find, groupHits, parseQuery, promptType, sortHits, toResult, type Hit, type Seg } from '../search';
+  import { find, groupHits, isUnknownType, parseQuery, promptType, sortHits, toResult, type Hit, type Seg } from '../search';
   import type { Scope, SearchSort } from '../types';
 
   const SCOPES: [Scope, string][] = [['all', 'All fields'], ['prompt', 'Prompt'], ['notes', 'Notes'], ['meta', 'Metadata']];
@@ -188,6 +188,12 @@
             <span class="section-label">{r.label}</span>
             <span class="text-[11.5px] text-dim tnum">{num(r.count)}</span>
           </div>
+          {#if isUnknownType(r.label)}
+            <div class="-mt-1 px-4 pb-2 text-[11.5px] leading-snug text-dim lg:px-7">
+              The export doesn't say how these were made. Live sync fetches it –
+              <button type="button" onclick={() => app.tab('sync')} class="border-0 bg-transparent p-0 text-[11.5px] font-semibold text-primary hover:text-link-hover">Import › Fetch details</button>
+            </div>
+          {/if}
         {:else if r.kind === 'hit'}
           {@const res = results.get(r.key)}
           {#if res}

@@ -70,18 +70,26 @@ export function inheritedPrompt(it: Item, byId: Map<string, Item>): { text: stri
   return { text: '', from: null };
 }
 
+/** Grok's generation types (mediaGenInput keys), named the way Grok Imagine names them. */
 const GEN_LABEL: Record<string, string> = {
-  textToImage: 'Text → image',
-  imageToImage: 'Image → image',
-  textToVideo: 'Text → video',
-  imageToVideo: 'Image → video',
+  textToImage: 'Text-to-image',
+  imageToImage: 'Image edit',
+  imageEdit: 'Image edit',
+  editImage: 'Image edit',
+  textToVideo: 'Text-to-video',
+  imageToVideo: 'Image-to-video',
+  videoToVideo: 'Video edit',
+  videoExtend: 'Video extend',
+  extendVideo: 'Video extend',
   template: 'Template'
 };
 
-/** mediaGenInput key → readable label (camelCase fallback: fooBarBaz → Foo bar baz). */
+/** mediaGenInput key → readable label (unknown camelCase keys: fooToBar → Foo-to-bar). */
 export function genLabel(g: string | null | undefined): string | null {
   if (!g) return null;
-  return GEN_LABEL[g] ?? g.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase()).replace(/ To /g, ' → ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+  if (GEN_LABEL[g]) return GEN_LABEL[g];
+  const words = g.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+  return (words.includes(' to ') ? words.replace(/ /g, '-') : words).replace(/^./, (c) => c.toUpperCase());
 }
 
 // ---------------- helpers ----------------
