@@ -157,7 +157,7 @@ function openLogin(parent: BrowserWindow): Promise<boolean> {
     height: 820,
     title: 'Sign in to Grok – close this window when you are signed in',
     autoHideMenuBar: true,
-    backgroundColor: '#000000',
+    backgroundColor: '#1a1c20',
     webPreferences: { partition: 'persist:grok', contextIsolation: true, sandbox: true }
   });
   loginWin.webContents.setWindowOpenHandler(({ url }) => {
@@ -202,7 +202,7 @@ function createWindow() {
     minWidth: 400,
     minHeight: 560,
     title: 'Imagine Library',
-    backgroundColor: '#141218',
+    backgroundColor: '#1a1c20',
     autoHideMenuBar: true,
     icon: path.join(DIST, 'icon-512.png'),
     show: false,

@@ -102,7 +102,7 @@
                 style:aspect-ratio="{it.w}/{it.h}"
                 style:opacity={out ? 0.38 : 1}
                 style:transform={on ? 'scale(0.97)' : 'none'}
-                style:outline={on ? '3px solid var(--color-on-surface)' : 'none'}
+                style:outline={on ? '3px solid var(--color-primary)' : 'none'}
                 style:outline-offset="-3px"
               >
                 <Media item={it} radius={16} />
@@ -141,7 +141,7 @@
   {:else}
     <div class="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
       <span class="flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-on-surface"><Icon name="check_circle" size={28} /></span>
-      <span class="text-base font-medium">{queue.length ? 'All requests reviewed' : 'Nothing to review'}</span>
+      <span class="text-[17px] font-semibold tracking-[-0.02em]">{queue.length ? 'All requests reviewed' : 'Nothing to review'}</span>
       <span class="max-w-[340px] text-sm leading-relaxed text-outline">
         {queue.length
           ? `${num(done)} decided. Rejected results are hidden in the library – the “Rejected” filter brings them back.`

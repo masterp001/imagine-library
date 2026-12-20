@@ -140,11 +140,15 @@ Storyboard and film (project → *Storyboard* tab):
    works the same on desktop (→ <library folder>/Films), Android
    (→ Documents/Imagine Library/Films) and in the browser (download).
 
-Design: dark theme after Grok Imagine – pure black canvas, neutral grey surfaces,
-white/grey type, monochrome controls (white pill = primary action, pill chips and tabs),
-hairlines instead of borders, no shadows, thin monoline icons, Inter (stand-in for
-Universal Sans) with slight negative tracking. The only colour accent is Grok's warm
-orange (#FF6A3D) for favorites and live indicators. Tokens in `src/app.css`.
+Design: **Adtron design system** (dark theme) – graphite neutrals (`bg` #1a1c20, `panel`
+#212429, `chip` #262a30), one warm terracotta accent (#d97757) for where you are and what to
+do next (active nav item, primary buttons, toggles, progress, selection), borders instead of
+shadows (panels: 1px hairline, 16px radius; media tiles 14px), everything you press is a pill,
+quiet uppercase section labels and loud tabular numbers. Geist for everything (`ss01`,
+`cv01`), Instrument Serif italic only for the page-title qualifier ("Library *14,122 items*").
+Desktop: 236px sidebar with wordmark. Tokens and recipes (`panel`, `section-label`,
+`page-title`, `title-q`, `chip-fill`) in `src/app.css`; source: the *Adtron Design System*
+artifact.
 
 Performance (14k library):
 - Storage is split into 32 buckets (`il2:b:<n>`, bucket = hash(id) % 32) plus a small
@@ -241,6 +245,11 @@ then works with no connection at all.
   (the first selected one is kept; notes and storyboards are combined) or Delete
 - Detail: real image/video, favorite, 5-star rating, notes (searchable), chain, variations,
   projects, keep / reject, lineage, prompt diff, metadata with copy, Open/Remix in Grok
+- Search results sorted **Newest / Oldest / Prompt type** (generation type: text → image,
+  image → image, text → video, image → video …, then uploads and unknown, with a heading per
+  type) and optionally **grouped by prompt** (same words, ignoring case / spacing / trailing
+  punctuation): one row per prompt with the number of results, their types and date range;
+  tap to expand all results. The detail view steps through results in the order shown.
 - Search with highlights, scopes (All / Prompt / Notes / Metadata) and field filters:
   `seed:` `mode:` `model:` `kind:` `ratio:` `note:` `prompt:`
 - Projects: create, rename (tap title), delete, save a conversation / chain as a project

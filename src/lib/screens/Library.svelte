@@ -295,10 +295,10 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
   {#if !app.selecting}
-    <div class="flex items-center justify-between pt-2 pr-1 pb-1.5 pl-4">
-      <div class="flex min-w-0 flex-col">
-        <h1 class="m-0 text-[22px] leading-tight font-medium tracking-[-0.02em]">Library</h1>
-        <div class="truncate text-[12px] text-on-variant">
+    <div class="flex items-center justify-between pt-3 pr-1 pb-2 pl-4 lg:pt-[26px] lg:pr-5 lg:pl-7">
+      <div class="flex min-w-0 flex-col gap-1">
+        <h1 class="page-title">Library <span class="title-q">{num(totals.all)} items</span></h1>
+        <div class="truncate text-[11.5px] text-dim tnum">
           {num(totals.all)} items · {num(totals.images)} images · {num(totals.videos)} videos{totals.uploads ? ` · ${num(totals.uploads)} uploads` : ''}
         </div>
       </div>
@@ -326,7 +326,7 @@
     <div class="mb-1.5 flex min-h-16 items-center gap-1 bg-surface-2 py-2 pr-2 pl-1">
       <IconButton icon="close" label="Cancel selection" color="var(--color-on-surface)" onclick={() => app.back(addTo ? 2 : 1)} />
       <div class="flex min-w-0 flex-1 flex-col">
-        <span class="text-xl font-medium">{app.selected.length} selected</span>
+        <span class="text-[17px] font-semibold tracking-[-0.02em]">{app.selected.length} selected</span>
         {#if addTo}<span class="truncate text-xs text-on-variant">Adding to “{addTo.name}”</span>{/if}
       </div>
       <button type="button" onclick={selectAll} class="state-layer h-10 rounded-[20px] border-0 bg-transparent px-3.5 text-sm font-medium text-primary">
@@ -339,15 +339,15 @@
   {/if}
 
   <!-- view switcher -->
-  <div class="no-scrollbar flex-none overflow-x-auto px-3 pb-2">
-    <div class="flex w-max gap-0.5 rounded-full bg-surface-2 p-[3px]" role="tablist" aria-label="View">
+  <div class="no-scrollbar flex-none overflow-x-auto px-3 pb-2 lg:px-6">
+    <div class="chip-fill flex w-max gap-1 rounded-full p-1" role="tablist" aria-label="View">
       {#each LIB_VIEWS as [v, l] (v)}
         <button
           type="button"
           role="tab"
           aria-selected={view === v}
           onclick={() => setView(v)}
-          class="flex h-8 flex-none items-center justify-center rounded-full border-0 px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150"
+          class="flex h-8 flex-none items-center justify-center rounded-full border-0 px-4 text-[12px] font-semibold whitespace-nowrap transition-colors duration-150"
           style:background={view === v ? 'var(--color-surface-4)' : 'transparent'}
           style:color={view === v ? 'var(--color-on-surface)' : 'var(--color-outline)'}
         >{l}</button>
@@ -356,7 +356,7 @@
   </div>
 
   {#if showSize}
-    <div class="flex flex-none items-center gap-3 px-4 pb-3">
+    <div class="flex flex-none items-center gap-3 px-4 pb-3 lg:px-7">
       <span class="text-on-variant"><Icon name="photo_size_select_small" size={18} /></span>
       <input
         type="range"
@@ -370,15 +370,14 @@
       />
       <span class="text-on-variant"><Icon name="photo_size_select_large" size={22} /></span>
       <span class="w-12 text-right font-mono text-xs text-outline">{tileSize}px</span>
-      <div class="flex overflow-hidden rounded-[16px] border border-outline">
+      <div class="chip-fill flex gap-1 rounded-full p-[3px]">
         {#each [['masonry', 'Aspect'], ['grid', 'Square']] as [v, l], n (v)}
           <button
             type="button"
             onclick={() => (app.settings.layout = v as 'masonry' | 'grid')}
-            class="h-8 border-0 px-3 text-xs font-medium"
-            style:border-left={n ? '1px solid var(--color-outline)' : undefined}
-            style:background={app.settings.layout === v ? 'var(--color-secondary-container)' : 'transparent'}
-            style:color={app.settings.layout === v ? 'var(--color-on-secondary-container)' : 'var(--color-on-variant)'}
+            class="h-7 rounded-full border-0 px-3 text-xs font-semibold"
+            style:background={app.settings.layout === v ? 'var(--color-surface-4)' : 'transparent'}
+            style:color={app.settings.layout === v ? 'var(--color-on-surface)' : 'var(--color-outline)'}
           >{l}</button>
         {/each}
       </div>
@@ -386,7 +385,7 @@
   {/if}
 
   <!-- filters: not in a collection, source, image / video -->
-  <div class="no-scrollbar flex flex-none items-center gap-1.5 overflow-x-auto px-3 pb-2">
+  <div class="no-scrollbar flex flex-none items-center gap-1.5 overflow-x-auto px-3 pb-2 lg:px-6">
     <Chip label="Ungrouped · {num(app.visible.length - collected)}" on={hideCollected} onclick={() => (app.settings.hideCollected = !hideCollected)} />
     {#if sourceCounts.upload || app.source !== 'all'}
       <span class="mx-0.5 h-5 w-px flex-none bg-outline-variant"></span>
@@ -402,20 +401,20 @@
     {/if}
   </div>
 
-  <div bind:this={scroller} onscroll={onScroll} onwheel={onWheel} class="min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
+  <div bind:this={scroller} onscroll={onScroll} onwheel={onWheel} class="min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(120px+env(safe-area-inset-bottom))] lg:px-6 lg:pb-12">
     {#if app.items.length === 0}
       <div class="flex flex-col items-center gap-3 px-8 py-16 text-center">
         <span class="text-outline-variant"><Icon name="photo_library" size={48} /></span>
-        <span class="text-base font-medium">Your library is empty</span>
+        <span class="text-[17px] font-semibold tracking-[-0.02em]">Your library is empty</span>
         <span class="text-sm text-outline">Import your Grok Imagine export or use live sync to browse and organize your creations.</span>
         <div class="mt-2 flex gap-2">
           <button type="button" onclick={() => app.tab('sync')} class="h-10 rounded-[20px] border-0 bg-primary px-5 text-sm font-medium text-on-primary">Import</button>
-          <button type="button" onclick={() => app.loadDemo()} class="h-10 rounded-[20px] border border-outline bg-transparent px-5 text-sm font-medium text-primary">Load demo</button>
+          <button type="button" onclick={() => app.loadDemo()} class="h-10 rounded-[20px] chip-fill px-5 text-sm font-medium text-primary">Load demo</button>
         </div>
       </div>
     {:else}
       {#if (view === 'dateConv' && !hasConv && filtered.length) || ((view === 'chains' || view === 'videos') && !sections.some((x) => x.items.length > 1) && filtered.length)}
-        <div class="mx-1 mb-5 flex gap-3 rounded-3xl bg-surface-1 p-4 text-[13px] leading-normal text-on-variant">
+        <div class="mx-1 mb-5 flex gap-3 panel p-4 text-[13px] leading-normal text-on-variant">
           <span class="flex-none text-on-surface"><Icon name="info" size={20} /></span>
           <span>
             {view === 'dateConv' ? 'No conversation ids yet.' : 'No generation chains yet.'}
@@ -476,7 +475,7 @@
         {:else}
           <div class="flex flex-col items-center gap-2 px-8 py-16 text-center">
             <span class="text-outline-variant"><Icon name="search_off" size={40} /></span>
-            <span class="text-base font-medium">Nothing here</span>
+            <span class="text-[17px] font-semibold tracking-[-0.02em]">Nothing here</span>
             <span class="text-sm text-outline">No items match these filters.</span>
           </div>
         {/if}
@@ -490,16 +489,16 @@
           class:pb-5={sec.level === 2}
           class:ml-1={sec.level === 2}
           class:border-l-2={sec.level === 2}
-          class:border-outline-variant={sec.level === 2}
+          class:border-chip-border={sec.level === 2}
           class:pl-3={sec.level === 2}
         >
           <div class="flex items-start gap-2 pl-1">
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span class="line-clamp-2 font-medium {sec.level === 1 ? 'text-[17px] leading-snug tracking-[-0.01em]' : 'text-[14px] leading-snug'}">{sec.title}</span>
-              <span class="text-[12px] text-outline">{sec.sub}</span>
+              <span class="line-clamp-2 font-semibold {sec.level === 1 ? 'text-[15px] leading-snug tracking-[-0.02em]' : 'text-[13.5px] leading-snug tracking-[-0.015em]'}">{sec.title}</span>
+              <span class="text-[11.5px] text-dim">{sec.sub}</span>
               {#if groupColls.get(sec.key)}
-                <span class="flex items-center gap-1 text-[12px] font-medium text-on-variant">
-                  <Icon name="folder" size={14} />
+                <span class="flex items-center gap-1 self-start rounded-full border border-badge-border bg-badge-bg px-2.5 py-0.5 text-[10.5px] font-semibold tracking-[0.06em] text-accent uppercase">
+                  <Icon name="folder" size={13} />
                   <span class="truncate">In {groupColls.get(sec.key)!.join(', ')}</span>
                 </span>
               {/if}
@@ -508,7 +507,7 @@
               <button
                 type="button"
                 onclick={() => groupTo(sec.key)}
-                class="flex h-8 flex-none items-center gap-1 rounded-full border border-outline-variant bg-transparent pr-3 pl-2 text-[12px] font-medium text-on-variant"
+                class="chip-fill flex h-8 flex-none items-center gap-1 rounded-full pr-3.5 pl-2.5 text-[12px] font-semibold text-on-surface hover:bg-chip-border"
                 aria-label="Add this {NOUN[view]} to a project"
               >
                 <Icon name="library_add" size={16} /><span>Group</span>
@@ -528,7 +527,7 @@
         {#if view !== 'grouped'}
           <div class="flex flex-col items-center gap-2 px-8 py-16 text-center">
             <span class="text-outline-variant"><Icon name="search_off" size={40} /></span>
-            <span class="text-base font-medium">Nothing here</span>
+            <span class="text-[17px] font-semibold tracking-[-0.02em]">Nothing here</span>
             <span class="text-sm text-outline">{view === 'videos' ? 'No generated videos match these filters.' : view === 'chains' ? 'No chains match these filters.' : 'No items match these filters.'}</span>
           </div>
         {/if}

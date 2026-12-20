@@ -119,7 +119,7 @@
   {#if selecting}
     <div class="flex min-h-16 flex-none items-center gap-1 bg-surface-2 py-2 pr-2 pl-1">
       <IconButton icon="close" label="Cancel selection" color="var(--color-on-surface)" onclick={() => app.back()} />
-      <div class="flex-1 text-xl font-medium">{app.selected.length} selected</div>
+      <div class="flex-1 text-[17px] font-semibold tracking-[-0.02em]">{app.selected.length} selected</div>
       <button type="button" onclick={() => (app.selected = view.its.map((i) => i.id))} class="state-layer h-10 rounded-[20px] border-0 bg-transparent px-3.5 text-sm font-medium text-primary">
         Select all
       </button>
@@ -166,13 +166,13 @@
           use:focus
           onblur={commitRename}
           onkeydown={(e) => e.key === 'Enter' && commitRename()}
-          class="w-full rounded-xl border-0 bg-surface-2 px-2 py-1 text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-on-surface outline-none"
+          class="w-full rounded-xl border-0 bg-surface-2 px-2 py-1 text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-on-surface outline-none"
         />
       {:else}
         <button
           type="button"
           onclick={startRename}
-          class="flex items-center gap-2 border-0 bg-transparent p-0 text-left text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-on-surface"
+          class="flex items-center gap-2 border-0 bg-transparent p-0 text-left text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-on-surface"
           class:cursor-default={view.smart}
           aria-label={view.smart ? undefined : `Rename “${view.name}”`}
         >
@@ -202,7 +202,7 @@
             <Icon name="add" size={18} /><span>Add items</span>
           </button>
           {#if !noteOpen && !view.note}
-            <button type="button" onclick={openNote} class="flex h-9 items-center gap-1.5 rounded-[18px] border border-outline bg-transparent pr-4 pl-3 text-[13px] font-medium text-on-variant">
+            <button type="button" onclick={openNote} class="flex h-9 items-center gap-1.5 rounded-[18px] chip-fill pr-4 pl-3 text-[13px] font-medium text-on-variant">
               <Icon name="edit_note" size={18} /><span>Add note</span>
             </button>
           {/if}
@@ -227,14 +227,14 @@
     </div>
     {#if !view.smart && !selecting}
       <div class="px-2 pb-4">
-        <div class="flex w-max gap-0.5 rounded-full bg-surface-2 p-[3px]" role="tablist" aria-label="Project">
+        <div class="chip-fill flex w-max gap-1 rounded-full p-1" role="tablist" aria-label="Project">
           {#each [['assets', `Assets · ${num(view.its.length)}`], ['story', `Storyboard · ${view.scenes}`]] as [k, l] (k)}
             <button
               type="button"
               role="tab"
               aria-selected={app.projectTab === k}
               onclick={() => (app.projectTab = k as 'assets' | 'story')}
-              class="flex h-8 items-center rounded-full border-0 px-3.5 text-[13px] font-medium whitespace-nowrap"
+              class="flex h-8 items-center rounded-full border-0 px-4 text-[12px] font-semibold whitespace-nowrap"
               style:background={app.projectTab === k ? 'var(--color-surface-4)' : 'transparent'}
               style:color={app.projectTab === k ? 'var(--color-on-surface)' : 'var(--color-outline)'}
             >{l}</button>

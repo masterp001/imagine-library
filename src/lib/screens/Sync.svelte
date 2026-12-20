@@ -48,14 +48,14 @@
 <input bind:this={fileInput} type="file" accept=".json,.jsonl,.txt,application/json,text/plain" class="hidden" onchange={onFile} />
 
 <div class="flex min-h-0 flex-1 flex-col">
-  <div class="flex-none px-5 py-3">
-    <h1 class="m-0 text-[22px] font-medium tracking-[-0.02em]">Import &amp; settings</h1>
+  <div class="flex-none px-4 pt-3 pb-4 lg:px-7 lg:pt-[26px]">
+    <h1 class="page-title">Import <span class="title-q">and settings</span></h1>
   </div>
-  <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
+  <div class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-[calc(120px+env(safe-area-inset-bottom))] lg:px-7 lg:pb-12">
     {#if sync.available}
-      <div class="flex flex-col gap-4 rounded-[28px] bg-surface-3 p-5">
+      <div class="flex flex-col gap-4 panel p-5">
         <div class="flex items-center gap-3.5">
-          <div class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-surface-3 text-on-surface">
+          <div class="flex h-12 w-12 flex-none items-center justify-center chip-fill rounded-full text-on-surface">
             <span class={sync.running ? 'animate-spin' : ''}><Icon name="sync" size={26} /></span>
           </div>
           <div class="flex min-w-0 flex-col gap-0.5">
@@ -87,13 +87,13 @@
                 <div class="h-full bg-primary transition-[width] duration-200" style:width="{sync.detailsTotal ? Math.round((sync.detailsDone / sync.detailsTotal) * 100) : 0}%"></div>
               </div>
             </div>
-            <button type="button" onclick={() => sync.stopDetails()} class="h-9 rounded-[18px] border border-outline bg-transparent px-3.5 text-sm font-medium text-on-variant">Stop</button>
+            <button type="button" onclick={() => sync.stopDetails()} class="h-9 rounded-[18px] chip-fill px-3.5 text-sm font-medium text-on-variant">Stop</button>
           </div>
         {:else if missingDetails && !sync.running}
           <button
             type="button"
             onclick={() => sync.details(sync.missingDetails().map((i) => i.id))}
-            class="flex h-11 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-medium text-primary"
+            class="flex h-11 items-center justify-center gap-1.5 rounded-[22px] chip-fill text-sm font-medium text-primary"
           >
             <Icon name="download" size={18} /><span>Fetch details for {num(missingDetails)} items</span>
           </button>
@@ -105,14 +105,14 @@
               <Icon name="cookie" size={20} /><span>Sign in to Grok</span>
             </button>
           {:else if sync.running}
-            <button type="button" onclick={() => sync.stop()} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border border-outline bg-transparent text-[15px] font-medium text-on-variant">
+            <button type="button" onclick={() => sync.stop()} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl chip-fill text-[15px] font-medium text-on-variant">
               <Icon name="stop" size={20} /><span>Stop</span>
             </button>
           {:else}
             <button type="button" onclick={() => sync.run(false)} class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl border-0 bg-primary text-[15px] font-medium text-on-primary">
               <Icon name="sync" size={20} /><span>Sync now</span>
             </button>
-            <button type="button" onclick={() => sync.run(true)} title="Walk the whole list and refresh sizes, models and links" class="flex h-12 items-center justify-center gap-1.5 rounded-3xl border border-outline bg-transparent px-4 text-sm font-medium text-primary">
+            <button type="button" onclick={() => sync.run(true)} title="Walk the whole list and refresh sizes, models and links" class="flex h-12 items-center justify-center gap-1.5 rounded-3xl chip-fill px-4 text-sm font-medium text-primary">
               <span>Full sync</span>
             </button>
           {/if}
@@ -143,9 +143,9 @@
       </div>
     {/if}
 
-    <div class="flex flex-col gap-4 rounded-[28px] bg-surface-3 p-5">
+    <div class="flex flex-col gap-4 panel p-5">
       <div class="flex items-center gap-3.5">
-        <div class="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-surface-3 text-on-surface">
+        <div class="flex h-12 w-12 flex-none items-center justify-center chip-fill rounded-full text-on-surface">
           <Icon name={app.demo ? 'science' : 'cloud_done'} size={26} />
         </div>
         <div class="flex flex-col gap-0.5">
@@ -175,8 +175,8 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Organize</span>
-      <div class="rounded-3xl bg-surface-1 py-1">
+      <span class="section-label px-1 pb-2.5">Organize</span>
+      <div class="panel py-1">
         <Toggle
           label="Auto-group conversations"
           sub="A project per conversation with 2+ items; new items join it after sync / import"
@@ -187,8 +187,8 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Display</span>
-      <div class="rounded-3xl bg-surface-1 py-1">
+      <span class="section-label px-1 pb-2.5">Display</span>
+      <div class="panel py-1">
         <Toggle label="Stream media from Grok" sub="For items not downloaded yet. Off saves data" on={app.settings.loadMedia} onchange={(v) => (app.settings.loadMedia = v)} />
         <Toggle label="Hide R-rated" sub="Leave R-rated items out of the library" on={app.settings.hideRRated} onchange={(v) => (app.settings.hideRRated = v)} />
         {#if mediaErrors.total}
@@ -208,8 +208,8 @@
     </div>
 
     <div class="flex flex-col gap-1">
-      <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Grok export</span>
-      <div class="flex flex-col gap-4 rounded-3xl bg-surface-1 p-4">
+      <span class="section-label px-1 pb-2.5">Grok export</span>
+      <div class="flex flex-col gap-4 panel p-4">
         <div class="flex flex-col gap-3">
           {#each steps as t, n (n)}
             <div class="flex items-start gap-3">
@@ -222,14 +222,14 @@
           <button
             type="button"
             onclick={() => fileInput?.click()}
-            class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-medium text-primary"
+            class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[22px] chip-fill text-sm font-medium text-primary"
           >
             <Icon name="upload_file" size={18} /><span>Import file</span>
           </button>
           <button
             type="button"
             onclick={() => app.openPaste()}
-            class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[22px] border border-outline bg-transparent text-sm font-medium text-primary"
+            class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[22px] chip-fill text-sm font-medium text-primary"
           >
             <Icon name="content_paste" size={18} /><span>Paste</span>
           </button>
@@ -243,7 +243,7 @@
 
     {#if app.history.length}
       <div class="flex flex-col gap-1">
-        <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">History</span>
+        <span class="section-label px-1 pb-2.5">History</span>
         {#each app.history as h (h.at)}
           <div class="flex justify-between gap-4 px-1 py-2.5 text-sm">
             <span class="text-on-surface">{dateTime(h.at)}</span>
@@ -254,12 +254,12 @@
     {/if}
 
     <div class="flex flex-col gap-1">
-      <span class="px-1 pb-1.5 text-sm font-medium text-on-variant">Library</span>
+      <span class="section-label px-1 pb-2.5">Library</span>
       <div class="flex gap-2">
         <button
           type="button"
           onclick={() => app.loadDemo()}
-          class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[22px] border border-outline-variant bg-transparent text-sm font-medium text-on-variant"
+          class="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[22px] chip-fill text-sm font-semibold text-on-surface"
         >
           <Icon name="science" size={18} /><span>Load demo</span>
         </button>

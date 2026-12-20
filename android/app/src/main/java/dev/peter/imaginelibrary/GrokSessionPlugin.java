@@ -184,17 +184,17 @@ public class GrokSessionPlugin extends Plugin {
 
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#141218"));
+        root.setBackgroundColor(Color.parseColor("#1A1C20"));
 
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding((int) (16 * dp), (int) (8 * dp), (int) (8 * dp), (int) (8 * dp));
-        bar.setBackgroundColor(Color.parseColor("#211F26"));
+        bar.setBackgroundColor(Color.parseColor("#212429"));
 
         TextView title = new TextView(a);
         title.setText("Sign in to Grok, then tap Done");
-        title.setTextColor(Color.parseColor("#E6E0E9"));
+        title.setTextColor(Color.parseColor("#EEF0F2"));
         title.setTextSize(15);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -202,8 +202,8 @@ public class GrokSessionPlugin extends Plugin {
         Button done = new Button(a);
         done.setText("Done");
         done.setAllCaps(false);
-        done.setTextColor(Color.parseColor("#381E72"));
-        done.setBackgroundColor(Color.parseColor("#D0BCFF"));
+        done.setTextColor(Color.parseColor("#FFFFFF"));
+        done.setBackgroundColor(Color.parseColor("#D97757"));
         bar.addView(done, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (int) (40 * dp)));
         root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 

@@ -278,7 +278,7 @@
               <Icon name={showDiff ? 'expand_more' : 'chevron_right'} size={16} />
             </button>
             {#if showDiff}
-              <div class="rounded-2xl bg-surface-1 px-3.5 py-2.5 text-[14px] leading-[1.5] text-on-variant select-text">
+              <div class="panel px-3.5 py-2.5 text-[14px] leading-[1.5] text-on-variant select-text">
                 {#if d.similar >= 0.3}
                   {#each d.parts as part, n (n)}
                     {#if part.t === 'add'}<span class="rounded bg-surface-4 px-0.5 text-on-surface">{part.s}</span>{:else if part.t === 'del'}<span class="text-outline line-through">{part.s}</span>{:else}<span>{part.s}</span>{/if}{' '}
@@ -292,7 +292,7 @@
         {/if}
 
         {#if it.gone}
-          <div class="flex items-center gap-3 rounded-[20px] border border-outline-variant py-3 pr-3 pl-4">
+          <div class="flex items-center gap-3 panel py-3 pr-3 pl-4">
             <span class="text-accent"><Icon name="inventory_2" size={22} /></span>
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="text-sm">Deleted on Grok</span>
@@ -306,7 +306,7 @@
             href={it.grokUrl}
             target="_blank"
             rel="noopener"
-            class="flex h-12 flex-1 items-center justify-center gap-2 rounded-3xl bg-primary text-[15px] font-medium text-on-primary! hover:text-on-primary!"
+            class="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-medium text-on-primary! hover:text-on-primary!"
           >
             <Icon name="open_in_new" size={20} />
             <span>Open in Grok</span>
@@ -316,7 +316,7 @@
             target="_blank"
             rel="noopener"
             onclick={() => app.copy(promptInfo.text, 'Prompt copied · opening Grok to remix')}
-            class="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary-container text-[15px] font-medium text-on-primary-container! hover:text-on-primary-container!"
+            class="flex h-12 flex-1 items-center justify-center gap-2 chip-fill rounded-full text-[15px] font-medium text-on-primary-container! hover:text-on-primary-container!"
           >
             <Icon name="auto_fix" size={20} />
             <span>Remix in Grok</span>
@@ -326,7 +326,7 @@
         {#if it.mediaUrl}
           {@const lf = offline.files[it.id]}
           {@const busy = !!offline.active[it.id]}
-          <div class="flex items-center gap-3 rounded-[20px] bg-surface-1 py-2 pr-2 pl-4">
+          <div class="flex items-center gap-3 panel py-2 pr-2 pl-4">
             <span style:color={lf ? 'var(--color-primary)' : 'var(--color-outline)'}><Icon name={lf ? 'offline_pin' : 'cloud_off'} size={22} fill={!!lf} /></span>
             <div class="flex min-w-0 flex-1 flex-col">
               <span class="text-sm">{lf ? 'Available offline' : busy ? 'Downloading…' : 'Not downloaded'}</span>
@@ -381,7 +381,7 @@
         </div>
 
         {#if it.conv || chainKey}
-          <div class="flex flex-col rounded-3xl bg-surface-1 py-1.5">
+          <div class="flex flex-col panel py-1.5">
 
             {#if it.conv}
               <button type="button" onclick={() => app.nav('collection', { coll: 'c:' + it.conv })} class="flex items-center gap-3.5 border-0 bg-transparent px-4 py-2.5 text-left text-on-surface">
@@ -406,7 +406,7 @@
         {#snippet strip(title: string, note: string, list: Item[])}
           <div class="flex flex-col gap-3">
             <div class="flex items-baseline justify-between gap-3">
-              <span class="text-base font-medium">{title}</span>
+              <span class="section-label">{title}</span>
               <span class="text-right text-[13px] text-outline">{note}</span>
             </div>
             {#if list.length}
@@ -428,7 +428,7 @@
         {#if tree.up.length || tree.down.length}
           <div class="flex flex-col gap-3">
             <div class="flex items-baseline justify-between gap-3">
-              <span class="text-base font-medium">Lineage</span>
+              <span class="section-label">Lineage</span>
               <span class="text-right text-[13px] text-outline">
                 {tree.up.length} step{tree.up.length === 1 ? '' : 's'} before · {tree.down.length} after
               </span>
@@ -479,7 +479,7 @@
         {/if}
 
         <div class="flex flex-col gap-3">
-          <span class="text-base font-medium">Projects</span>
+          <span class="section-label">Projects</span>
           <div class="flex flex-wrap gap-2">
             {#each itColls as c (c.id)}
               <button
@@ -501,7 +501,7 @@
         </div>
 
         <div class="flex flex-col gap-2">
-          <span class="text-base font-medium">Notes</span>
+          <span class="section-label">Notes</span>
           <textarea
             bind:value={it.notes}
             placeholder="Add a note. Notes are searchable."
@@ -510,7 +510,7 @@
           ></textarea>
         </div>
 
-        <div class="flex flex-col rounded-[20px] bg-surface-1 py-1.5">
+        <div class="flex flex-col panel py-1.5">
           {#snippet row(k: string, v: string, mono = false, onCopy?: () => void)}
             <div class="flex min-h-11 items-center justify-between gap-4 px-4 py-2.5">
               <span class="flex-none text-sm text-outline">{k}</span>

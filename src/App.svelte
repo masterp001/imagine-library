@@ -227,7 +227,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="relative mx-auto flex h-dvh max-w-[520px] flex-col overflow-hidden bg-surface pt-safe select-none sm:shadow-[0_0_0_1px_#1f1f1f] lg:max-w-none lg:pl-[88px] lg:shadow-none">
+<div class="relative mx-auto flex h-dvh max-w-[520px] flex-col overflow-hidden bg-surface pt-safe select-none sm:shadow-[0_0_0_1px_#2e3238] lg:max-w-none lg:pl-[236px] lg:shadow-none">
   <div class="flex min-h-0 flex-1 flex-col {narrow ? 'lg:mx-auto lg:w-full lg:max-w-[780px]' : ''}" inert={app.screen === 'detail'} aria-hidden={app.screen === 'detail'}>
   {#if !app.ready}
     <div class="flex flex-1 items-center justify-center text-outline">Loading…</div>
@@ -254,55 +254,64 @@
   </div>
 
   {#if app.ready && app.screen === 'detail'}
-    <div class="absolute inset-0 z-[4] flex flex-col bg-surface pt-safe lg:left-[88px]">
+    <div class="absolute inset-0 z-[4] flex flex-col bg-surface pt-safe lg:left-[236px]">
       <Detail />
     </div>
   {/if}
 
   {#if showNav}
-    <nav class="absolute right-0 bottom-0 left-0 z-5 flex border-t border-outline-variant bg-void px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:top-0 lg:right-auto lg:w-[88px] lg:flex-col lg:gap-4 lg:border-t-0 lg:border-r lg:px-0 lg:pt-6">
+    <nav class="absolute right-0 bottom-0 left-0 z-5 flex border-t border-outline-variant bg-void px-2 pt-2 pb-[max(env(safe-area-inset-bottom),12px)] lg:top-0 lg:right-auto lg:w-[236px] lg:flex-col lg:gap-1 lg:border-t-0 lg:border-r lg:bg-surface-1 lg:px-[18px] lg:pt-[26px]">
+      <!-- Desktop sidebar: wordmark -->
+      <div class="mb-7 hidden items-center gap-2.5 px-1.5 lg:flex">
+        <span class="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-primary text-[15px] font-semibold text-on-primary">i</span>
+        <span class="text-[19px] font-semibold tracking-[-0.035em] text-on-surface">imagine library</span>
+      </div>
       {#each TABS as [k, l, ic] (k)}
         {@const on = app.screen === k}
         <button
           type="button"
           onclick={() => app.tab(k)}
           aria-current={on ? 'page' : undefined}
-          class="flex flex-1 flex-col items-center gap-1 border-0 bg-transparent lg:flex-none"
+          class="flex flex-1 flex-col items-center gap-1 border-0 bg-transparent transition-[background,color] duration-150 lg:flex-none lg:flex-row lg:gap-3 lg:rounded-[10px] lg:px-3 lg:py-[9px] {on ? 'lg:bg-primary lg:text-on-primary!' : 'lg:hover:bg-surface-3'}"
           style:color={on ? 'var(--color-on-surface)' : 'var(--color-outline)'}
         >
           <span
-            class="state-layer relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150"
-            style:background={on ? 'var(--color-surface-3)' : 'transparent'}
+            class="relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150 lg:h-auto lg:w-auto lg:bg-transparent! lg:text-inherit!"
+            style:background={on ? 'var(--color-primary)' : 'transparent'}
+            style:color={on ? 'var(--color-on-primary)' : undefined}
           >
-            <Icon name={ic} size={24} fill={on} weight={on ? 400 : 300} />
+            <Icon name={ic} size={22} fill={on} weight={on ? 400 : 300} />
             {#if k === 'offline' && offline.running && !offline.paused}
-              <span class="absolute top-0.5 right-3 h-2 w-2 rounded-full bg-accent animate-pulse"></span>
+              <span class="absolute top-0.5 right-3 h-2 w-2 animate-pulse rounded-full bg-accent lg:-top-0.5 lg:-right-1"></span>
             {/if}
           </span>
-          <span class="text-[11px] font-medium">{l}</span>
+          <span class="text-[11px] font-medium lg:text-[14px] {on ? 'lg:font-semibold' : 'lg:text-on-variant'}">{l}</span>
         </button>
       {/each}
       {#if offline.canLogin}
-        <!-- Desktop rail: Grok sign-in status, always visible. -->
+        <!-- Desktop sidebar: Grok sign-in status, always visible. -->
         <button
           type="button"
           onclick={() => (offline.grokIn ? app.tab('offline') : offline.grokLogin())}
-          class="mt-auto mb-6 hidden flex-col items-center gap-1 border-0 bg-transparent text-on-variant lg:flex"
+          class="mt-auto mb-6 hidden items-center gap-3 rounded-[10px] border px-3 py-[9px] text-left lg:flex {offline.grokIn ? 'border-outline-variant bg-transparent text-on-variant' : 'border-transparent bg-primary text-on-primary'}"
           aria-label={offline.grokIn ? 'Signed in to Grok' : 'Sign in to Grok'}
           title={offline.grokIn ? 'Signed in to Grok – open account settings' : 'Sign in to Grok'}
         >
-          <span class="state-layer relative flex h-8 w-14 items-center justify-center rounded-full" style:background={offline.grokIn ? 'transparent' : 'var(--color-primary)'} style:color={offline.grokIn ? undefined : 'var(--color-on-primary)'}>
-            <Icon name="account_circle" size={24} />
-            {#if offline.grokIn}<span class="absolute top-0.5 right-4 h-2.5 w-2.5 rounded-full border-2 border-surface-1 bg-ok"></span>{/if}
+          <span class="relative flex">
+            <Icon name="account_circle" size={22} />
+            {#if offline.grokIn}<span class="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface-1 bg-ok"></span>{/if}
           </span>
-          <span class="text-xs font-medium">{offline.grokIn ? 'Grok' : 'Sign in'}</span>
+          <span class="flex flex-col">
+            <span class="text-[13.5px] font-semibold">{offline.grokIn ? 'Grok' : 'Sign in to Grok'}</span>
+            {#if offline.grokIn}<span class="text-[11.5px] text-dim">Online</span>{/if}
+          </span>
         </button>
       {/if}
     </nav>
   {/if}
 
   {#if selectBar}
-    <div class="absolute right-0 bottom-0 left-0 z-5 flex border-t border-outline-variant bg-surface-1 px-2 pt-2.5 lg:left-[88px] lg:justify-center lg:gap-6 pb-[max(env(safe-area-inset-bottom),20px)] [animation:sheet-up_180ms_ease-out]">
+    <div class="absolute right-0 bottom-0 left-0 z-5 flex border-t border-outline-variant bg-surface-1 px-2 pt-2.5 lg:left-[236px] lg:justify-center lg:gap-6 pb-[max(env(safe-area-inset-bottom),20px)] [animation:sheet-up_180ms_ease-out]">
       {#each bulk as b (b.label)}
         <button
           type="button"
@@ -319,7 +328,7 @@
 
   {#if app.sheet}
     <Sheet onclose={() => app.back()}>
-      <div class="px-6 pb-3 text-xl font-medium">{sel.length === 1 ? 'Add to project' : `Add ${sel.length} to project`}</div>
+      <div class="px-6 pb-3 text-[17px] font-semibold tracking-[-0.02em]">{sel.length === 1 ? 'Add to project' : `Add ${sel.length} to project`}</div>
       {@render collSearch(sheetAll.length)}
       {#each sheetColls as c (c.id)}
         <button
@@ -345,7 +354,7 @@
         onclick={groupSelection}
         class="flex items-center gap-3.5 border-0 bg-transparent px-6 py-2.5 text-[15px] font-medium text-primary"
       >
-        <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface-3 text-on-surface"><Icon name="add" size={24} /></span>
+        <span class="flex h-11 w-11 items-center justify-center chip-fill rounded-full text-on-surface"><Icon name="add" size={24} /></span>
         <span>New project from selection</span>
       </button>
     </Sheet>
@@ -370,7 +379,7 @@
 
   {#if app.picker}
     <Sheet onclose={() => app.back()}>
-      <div class="px-6 pb-3 text-xl font-medium">{app.picker.title}</div>
+      <div class="px-6 pb-3 text-[17px] font-semibold tracking-[-0.02em]">{app.picker.title}</div>
       {@render collSearch(pickAll.length)}
       {#each pickColls as c (c.id)}
         <button type="button" onclick={() => pick(c.id)} class="state-layer flex items-center gap-3.5 border-0 bg-transparent px-6 py-2 text-left text-on-surface">
@@ -388,7 +397,7 @@
       {#if app.picker.allowNew}
         <div class="mx-6 my-2.5 h-px bg-outline-variant"></div>
         <button type="button" onclick={pickNew} class="flex items-center gap-3.5 border-0 bg-transparent px-6 py-2.5 text-[15px] font-medium text-primary">
-          <span class="flex h-11 w-11 items-center justify-center rounded-full bg-surface-3 text-on-surface"><Icon name="add" size={24} /></span>
+          <span class="flex h-11 w-11 items-center justify-center chip-fill rounded-full text-on-surface"><Icon name="add" size={24} /></span>
           <span>New project</span>
         </button>
       {/if}
@@ -397,7 +406,7 @@
 
   {#if app.pasteOpen}
     <Sheet onclose={() => app.back()}>
-      <div class="px-6 pb-1 text-xl font-medium">Paste export JSON</div>
+      <div class="px-6 pb-1 text-[17px] font-semibold tracking-[-0.02em]">Paste export JSON</div>
       <div class="px-6 pb-3 text-sm text-outline">Long-press the field and choose Paste.</div>
       <div class="px-6">
         <textarea
@@ -408,7 +417,7 @@
         ></textarea>
       </div>
       <div class="flex gap-2 px-6 pt-3">
-        <button type="button" onclick={() => app.back()} class="h-11 flex-1 rounded-[22px] border border-outline bg-transparent text-sm font-medium text-primary">Cancel</button>
+        <button type="button" onclick={() => app.back()} class="h-11 flex-1 rounded-[22px] chip-fill text-sm font-medium text-primary">Cancel</button>
         <button type="button" onclick={doPaste} class="h-11 flex-1 rounded-[22px] border-0 bg-primary text-sm font-medium text-on-primary">Import</button>
       </div>
     </Sheet>
@@ -417,7 +426,7 @@
   {#if app.toast}
     <div
       role="status"
-      class="absolute right-4 left-4 z-20 rounded-lg lg:left-auto lg:w-[400px] bg-inverse-surface px-4 py-3.5 text-sm text-inverse-on-surface [animation:toast-in_160ms_ease-out]"
+      class="absolute right-4 left-4 z-20 rounded-[14px] border border-chip-border bg-surface-4 px-4 py-3.5 text-[13px] text-on-surface lg:left-auto lg:w-[400px] [animation:toast-in_160ms_ease-out]"
       style:bottom="calc({toastBottom}px + env(safe-area-inset-bottom))"
     >
       {app.toast}

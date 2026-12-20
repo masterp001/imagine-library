@@ -97,7 +97,7 @@
 
 {#if film}
   <div class="flex flex-col gap-3">
-    <div class="flex items-center gap-2 rounded-2xl bg-surface-1 py-2 pr-2 pl-4">
+    <div class="panel flex items-center gap-2 py-2 pr-2 pl-4">
       <span class="flex min-w-0 flex-1 flex-col">
         <span class="text-[15px] font-medium">Film</span>
         <span class="text-[12px] text-on-variant">
@@ -112,7 +112,7 @@
           {@const start = item(sc.start)}
           {@const video = item(sc.video)}
           {@const cands = app.sceneCandidates(sc).filter((c) => c.id !== sc.video)}
-          <section class="flex flex-col gap-3 rounded-3xl bg-surface-1 p-3">
+          <section class="flex flex-col gap-3 panel p-3">
             <div class="flex items-center gap-2">
               <span class="flex h-7 min-w-7 items-center justify-center rounded-full bg-surface-3 px-2 text-[13px] font-medium">{n + 1}</span>
               <span class="flex-1 text-[13px] text-on-variant">

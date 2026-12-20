@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Icon from './Icon.svelte';
+  /** Adtron filter chip: chip fill + hairline, muted; selected inverts to a text fill with bg text. */
   let { label, on, onclick }: { label: string; on: boolean; onclick: () => void } = $props();
 </script>
 
@@ -7,13 +7,10 @@
   type="button"
   {onclick}
   aria-pressed={on}
-  class="state-layer flex h-8 flex-none items-center gap-1 rounded-full border pr-3.5 text-[13px] font-medium whitespace-nowrap"
-  class:pl-2.5={on}
-  class:pl-3.5={!on}
-  style:background={on ? 'var(--color-secondary-container)' : 'transparent'}
+  class="flex h-8 flex-none items-center rounded-full border px-3.5 text-[12px] font-semibold whitespace-nowrap transition-colors duration-150 hover:text-on-surface"
+  style:background={on ? 'var(--color-secondary-container)' : 'var(--color-surface-2)'}
   style:color={on ? 'var(--color-on-secondary-container)' : 'var(--color-on-variant)'}
-  style:border-color={on ? 'var(--color-secondary-container)' : 'var(--color-outline-variant)'}
+  style:border-color={on ? 'var(--color-secondary-container)' : 'var(--color-chip-border)'}
 >
-  {#if on}<Icon name="check" size={15} weight={500} />{/if}
-  <span>{label}</span>
+  {label}
 </button>

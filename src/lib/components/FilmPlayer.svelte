@@ -98,14 +98,14 @@
       <IconButton icon="close" label="Close" color="#fff" onclick={() => app.back()} />
       <div class="flex min-w-0 flex-1 flex-col">
         <span class="truncate text-[15px] font-medium text-white">{film.name}</span>
-        <span class="text-[12px] text-[#a3a3a3]">Scene {idx + 1} / {clips.length} · {fmtDur(elapsed)} / {fmtDur(total)}</span>
+        <span class="text-[12px] text-[#a9b0b9]">Scene {idx + 1} / {clips.length} · {fmtDur(elapsed)} / {fmtDur(total)}</span>
       </div>
     </div>
     <!-- one segment per clip -->
     <div class="flex flex-none gap-1 px-4 pt-1 pb-2">
       {#each clips as c, i (c.id + i)}
-        <button type="button" onclick={() => go(i)} class="h-1 min-w-0 overflow-hidden rounded-full border-0 bg-[#2a2a2a] p-0" style:flex="{durs[i]} 1 0" aria-label="Scene {i + 1}">
-          <span class="block h-full bg-white" style:width="{i < idx ? 100 : i > idx ? 0 : Math.min(100, (t / durs[i]) * 100)}%"></span>
+        <button type="button" onclick={() => go(i)} class="h-1 min-w-0 overflow-hidden rounded-full border-0 bg-[#3a3f47] p-0" style:flex="{durs[i]} 1 0" aria-label="Scene {i + 1}">
+          <span class="block h-full bg-primary" style:width="{i < idx ? 100 : i > idx ? 0 : Math.min(100, (t / durs[i]) * 100)}%"></span>
         </button>
       {/each}
     </div>

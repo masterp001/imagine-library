@@ -4,9 +4,9 @@ const config: CapacitorConfig = {
   appId: 'dev.peter.imaginelibrary',
   appName: 'Imagine Library',
   webDir: 'dist',
-  backgroundColor: '#141218',
+  backgroundColor: '#1a1c20',
   android: {
-    backgroundColor: '#141218',
+    backgroundColor: '#1a1c20',
     allowMixedContent: false
   },
   plugins: {

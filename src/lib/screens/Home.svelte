@@ -64,30 +64,30 @@
 </script>
 
 {#snippet head(title: string, sub: string, action?: { label: string; run: () => void })}
-  <div class="flex items-end gap-3 px-1">
-    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span class="text-[17px] leading-tight font-medium tracking-[-0.01em]">{title}</span>
-      {#if sub}<span class="text-[12px] text-outline">{sub}</span>{/if}
+  <div class="flex items-end gap-3">
+    <div class="flex min-w-0 flex-1 flex-col gap-1">
+      <span class="section-label">{title}</span>
+      {#if sub}<span class="text-[11.5px] text-dim">{sub}</span>{/if}
     </div>
     {#if action}
-      <button type="button" onclick={action.run} class="h-8 flex-none rounded-full border border-outline-variant bg-transparent px-3 text-[12px] font-medium text-on-variant">{action.label}</button>
+      <button type="button" onclick={action.run} class="chip-fill h-8 flex-none rounded-full px-3.5 text-[12px] font-semibold text-on-surface hover:bg-chip-border">{action.label}</button>
     {/if}
   </div>
 {/snippet}
 
 <div class="flex min-h-0 flex-1 flex-col">
-  <div class="mx-auto flex w-full max-w-[1132px] flex-none flex-col px-4 pt-2 pb-3">
-    <h1 class="m-0 text-[22px] leading-tight font-medium tracking-[-0.02em]">Home</h1>
-    <div class="text-[12px] text-on-variant">
+  <div class="mx-auto flex w-full max-w-[1156px] flex-none flex-col gap-1 px-4 pt-3 pb-4 lg:px-7 lg:pt-[26px]">
+    <h1 class="page-title">Home <span class="title-q">what you're working on</span></h1>
+    <div class="text-[11.5px] text-dim tnum">
       {num(app.lite.length)} items · {num(app.colls.length)} project{app.colls.length === 1 ? '' : 's'}{app.rejectedCount ? ` · ${num(app.rejectedCount)} rejected` : ''}
     </div>
   </div>
 
-  <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-12">
+  <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(120px+env(safe-area-inset-bottom))] lg:px-7 lg:pb-12">
     <div class="mx-auto flex max-w-[1100px] flex-col gap-8">
       {#if app.items.length === 0}
-        <div class="flex flex-col items-center gap-3 rounded-3xl bg-surface-1 px-8 py-12 text-center">
-          <span class="text-base font-medium">Your library is empty</span>
+        <div class="flex flex-col items-center gap-3 panel px-8 py-12 text-center">
+          <span class="text-[17px] font-semibold tracking-[-0.02em]">Your library is empty</span>
           <span class="text-sm text-outline">Import your Grok Imagine export or run live sync.</span>
           <div class="mt-2 flex gap-2">
             <button type="button" onclick={() => app.tab('sync')} class="h-10 rounded-full border-0 bg-primary px-5 text-sm font-medium text-on-primary">Import</button>
@@ -101,20 +101,20 @@
         <button
           type="button"
           onclick={() => app.nav('review')}
-          class="flex items-center gap-3.5 rounded-3xl border-0 p-4 text-left {app.reviewQueue.length ? 'bg-on-surface text-surface' : 'bg-surface-1 text-on-surface'}"
+          class="flex items-center gap-3.5 p-4 text-left {app.reviewQueue.length ? 'rounded-2xl border border-transparent bg-primary text-on-primary hover:bg-primary-hover' : 'panel text-on-surface'}"
         >
-          <span class="flex h-11 w-11 flex-none items-center justify-center rounded-full {app.reviewQueue.length ? 'bg-[rgba(0,0,0,0.08)]' : 'bg-surface-3'}"><Icon name="rate_review" size={24} /></span>
+          <span class="flex h-11 w-11 flex-none items-center justify-center rounded-full {app.reviewQueue.length ? 'bg-[rgba(255,255,255,0.16)]' : 'chip-fill'}"><Icon name="rate_review" size={22} /></span>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="text-[15px] font-medium">{app.reviewQueue.length ? `${num(app.reviewQueue.length)} request${app.reviewQueue.length === 1 ? '' : 's'} to review` : 'Nothing to review'}</span>
-            <span class="text-[12px] {app.reviewQueue.length ? 'opacity-70' : 'text-outline'}">Keep the best take, reject the rest</span>
+            <span class="text-[15px] font-semibold tracking-[-0.02em] tnum">{app.reviewQueue.length ? `${num(app.reviewQueue.length)} request${app.reviewQueue.length === 1 ? '' : 's'} to review` : 'Nothing to review'}</span>
+            <span class="text-[11.5px] {app.reviewQueue.length ? 'opacity-80' : 'text-dim'}">Keep the best take, reject the rest</span>
           </span>
           <Icon name="chevron_right" size={22} />
         </button>
-        <button type="button" onclick={() => app.tab('offline')} class="flex items-center gap-3.5 rounded-3xl border-0 bg-surface-1 p-4 text-left text-on-surface">
-          <span class="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-surface-3"><Icon name={eligible && have >= eligible ? 'offline_pin' : 'inventory_2'} size={24} /></span>
+        <button type="button" onclick={() => app.tab('offline')} class="panel flex items-center gap-3.5 p-4 text-left text-on-surface hover:bg-surface-3">
+          <span class="chip-fill flex h-11 w-11 flex-none items-center justify-center rounded-full"><Icon name={eligible && have >= eligible ? 'offline_pin' : 'inventory_2'} size={24} /></span>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="text-[15px] font-medium">{num(have)} of {num(eligible)} backed up</span>
-            <span class="truncate text-[12px] text-outline">
+            <span class="text-[15px] font-semibold tracking-[-0.02em] tnum">{num(have)} of {num(eligible)} backed up</span>
+            <span class="truncate text-[11.5px] text-dim">
               {app.goneItems.length ? `${num(app.goneItems.length)} deleted on Grok, kept here` : offline.running ? 'Downloading…' : eligible > have ? `${num(eligible - have)} not on this device yet` : 'Everything is on this device'}
             </span>
           </span>
@@ -153,7 +153,7 @@
           {@render head('Scenes without a clip', `${openScenes.length} in your storyboards`)}
           <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
             {#each openScenes.slice(0, 8) as s (s.sc.id)}
-              <button type="button" onclick={() => openProject(s.p.id, 'story')} class="flex flex-col gap-2 rounded-2xl border-0 bg-surface-1 p-1.5 pb-2.5 text-left text-on-surface">
+              <button type="button" onclick={() => openProject(s.p.id, 'story')} class="panel flex flex-col gap-2.5 p-1.5 pb-3 text-left text-on-surface hover:bg-surface-3">
                 <div class="relative aspect-video overflow-hidden rounded-xl" style:background={EMPTY_STRIPE}>
                   {#if s.start}<Media item={s.start} radius={12} />{/if}
                   {#if s.ready}
@@ -161,8 +161,8 @@
                   {/if}
                 </div>
                 <span class="flex flex-col px-1">
-                  <span class="truncate text-[13px] font-medium">Scene {s.n + 1} · {s.p.name}</span>
-                  <span class="truncate text-[12px] text-outline">{s.sc.prompt || (s.start ? 'No video prompt yet' : 'No start frame yet')}</span>
+                  <span class="truncate text-[13.5px] font-semibold tracking-[-0.015em]">Scene {s.n + 1} · {s.p.name}</span>
+                  <span class="truncate text-[11.5px] text-dim">{s.sc.prompt || (s.start ? 'No video prompt yet' : 'No start frame yet')}</span>
                 </span>
               </button>
             {/each}
@@ -177,8 +177,8 @@
           {#each growing as g (g.key)}
             <div class="flex flex-col gap-1.5">
               <div class="flex flex-col px-1">
-                <span class="line-clamp-1 text-[14px] font-medium">{g.title}</span>
-                <span class="text-[12px] text-outline">{g.sub}</span>
+                <span class="line-clamp-1 text-[13.5px] font-semibold tracking-[-0.015em]">{g.title}</span>
+                <span class="text-[11.5px] text-dim">{g.sub}</span>
               </div>
               <ChainRow items={g.live} size={110} seq={() => g.live.map((i) => i.id)} />
             </div>
@@ -193,7 +193,7 @@
           <div class="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4">
             {#each projects as p (p.c.id)}
               <button type="button" onclick={() => openProject(p.c.id)} class="flex w-[150px] flex-none flex-col gap-2 border-0 bg-transparent p-0 text-left text-on-surface">
-                <div class="relative aspect-square overflow-hidden rounded-2xl" style:background={EMPTY_STRIPE}>
+                <div class="relative aspect-square overflow-hidden rounded-[14px]" style:background={EMPTY_STRIPE}>
                   {#if p.cover}<Media item={p.cover} radius={16} />{/if}
                   {#if p.c.scenes?.length}
                     <span class="absolute right-1.5 bottom-1.5 flex items-center gap-1 rounded-full bg-[rgba(0,0,0,0.72)] px-2 py-0.5 text-[11px] font-medium text-white">
@@ -202,8 +202,8 @@
                   {/if}
                 </div>
                 <span class="flex flex-col px-0.5">
-                  <span class="truncate text-[13px] font-medium">{p.c.name}</span>
-                  <span class="text-[12px] text-outline">{num(p.count)} items</span>
+                  <span class="truncate text-[13.5px] font-semibold tracking-[-0.015em]">{p.c.name}</span>
+                  <span class="text-[11.5px] text-dim tnum">{num(p.count)} items</span>
                 </span>
               </button>
             {/each}

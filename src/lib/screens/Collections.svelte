@@ -66,7 +66,7 @@
     <div class="mb-1.5 flex min-h-16 flex-none items-center gap-1 bg-surface-2 py-2 pr-2 pl-1">
       <IconButton icon="close" label="Cancel selection" color="var(--color-on-surface)" onclick={() => app.back()} />
       <div class="flex min-w-0 flex-1 flex-col">
-        <span class="text-xl font-medium">{app.selected.length} selected</span>
+        <span class="text-[17px] font-semibold tracking-[-0.02em]">{app.selected.length} selected</span>
         {#if app.selected.length > 1}
           <span class="truncate text-xs text-on-variant">Merge keeps “{app.colls.find((c) => c.id === app.selected[0])?.name}” (selected first)</span>
         {/if}
@@ -76,14 +76,14 @@
       </button>
     </div>
   {:else}
-    <div class="flex flex-none items-center py-2 pr-1 pl-4">
-      <h1 class="m-0 flex-1 text-[22px] font-medium tracking-[-0.02em]">Projects</h1>
+    <div class="flex flex-none items-center pt-3 pr-1 pb-3 pl-4 lg:pt-[26px] lg:pr-5 lg:pl-7">
+      <h1 class="page-title flex-1">Projects <span class="title-q">{app.colls.length ? `${app.colls.length} project${app.colls.length === 1 ? '' : 's'}` : 'from assets to a film'}</span></h1>
       {#if app.colls.length > 1}
         <IconButton icon="checklist" label="Select projects" onclick={() => app.startSelect()} />
       {/if}
     </div>
   {/if}
-  <div class="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-4 pb-[calc(190px+env(safe-area-inset-bottom))] lg:pb-12">
+  <div class="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-4 pb-[calc(190px+env(safe-area-inset-bottom))] lg:px-7 lg:pb-12">
     <div class="flex flex-col gap-3">
       {#if !selecting}<span class="text-sm font-medium text-on-variant">{app.colls.length} projects · long-press to select and merge</span>{/if}
       {#if mine.length}
@@ -128,7 +128,7 @@
         </div>
         {#if limit < app.colls.length}<div bind:this={sentinel} class="h-10"></div>{/if}
       {:else}
-        <div class="rounded-3xl bg-surface-1 px-5 py-6 text-sm text-outline">
+        <div class="panel px-5 py-6 text-sm text-outline">
           No projects yet. Long-press tiles in the library to select them, then tap <b class="text-on-variant">Group</b>.
         </div>
       {/if}

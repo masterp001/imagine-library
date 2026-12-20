@@ -55,7 +55,8 @@ export const num = (n: number) => n.toLocaleString('en-US');
 export const stripe = (h: number) =>
   `repeating-linear-gradient(135deg, oklch(0.22 0.018 ${h}) 0 10px, oklch(0.195 0.018 ${h}) 10px 20px)`;
 
-export const EMPTY_STRIPE = 'repeating-linear-gradient(135deg, #1a1a1a 0 10px, #161616 10px 20px)';
+/** Empty media slot: the Adtron hatch (135°, 8px bands) on the chip fill. */
+export const EMPTY_STRIPE = 'repeating-linear-gradient(135deg, rgba(0,0,0,0.13) 0 8px, rgba(255,255,255,0.03) 8px 16px), #262a30';
 
 /** "0:06" / "1:02:03" → seconds (0 when unknown). */
 export function secondsOf(dur: string | null | undefined): number {
