@@ -70,7 +70,7 @@ export interface Item {
 }
 
 export type Origin = 'grok' | 'comfyui' | 'hf' | 'local';
-export type SearchSort = 'newest' | 'oldest' | 'type';
+export type SearchSort = 'newest' | 'oldest';
 
 /**
  * A project (stored as a collection for compatibility): the assets you gathered for an idea,
@@ -143,6 +143,9 @@ export interface Settings {
   /** Search results: order (newest / oldest first, or by prompt type) and grouping by prompt. */
   searchSort?: SearchSort;
   searchGroup?: boolean;
+  /** Prompt-type filters (text-to-image, image edit …); empty = all. Library views / search. */
+  typeFilter?: string[];
+  searchTypes?: string[];
 }
 
 /**

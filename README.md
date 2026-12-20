@@ -245,14 +245,16 @@ then works with no connection at all.
   (the first selected one is kept; notes and storyboards are combined) or Delete
 - Detail: real image/video, favorite, 5-star rating, notes (searchable), chain, variations,
   projects, keep / reject, lineage, prompt diff, metadata with copy, Open/Remix in Grok
-- Search results sorted **Newest / Oldest / Prompt type** – Grok's generation type:
-  text-to-image, image edit, text-to-video, image-to-video (also video edit / extend and
-  template when Grok reports them), then uploads, with a heading per type. Without
+- **Prompt-type filter** in search and in every library view (chips with counts, several at
+  once): Grok's generation type – text-to-image, image edit, text-to-video, image-to-video
+  (also video edit / extend and template when Grok reports them), uploads. Without
   `mediaGenInput` (official export) the type comes from the links: an image made from an
   image = image edit, a video made from an image = image-to-video; the rest shows as
-  "type not fetched yet" until live sync fetches the asset details and optionally **grouped by prompt** (same words, ignoring case / spacing / trailing
-  punctuation): one row per prompt with the number of results, their types and date range;
-  tap to expand all results. The detail view steps through results in the order shown.
+  "unknown type" until live sync fetches the asset details.
+- Search results sorted **Newest / Oldest** and optionally **grouped by prompt** (same words,
+  ignoring case / spacing / trailing punctuation): one row per prompt with the number of
+  results, their types and date range; tap to expand all results. The detail view steps
+  through results in the order shown.
 - Search with highlights, scopes (All / Prompt / Notes / Metadata) and field filters:
   `seed:` `mode:` `model:` `kind:` `ratio:` `note:` `prompt:`
 - Projects: create, rename (tap title), delete, save a conversation / chain as a project

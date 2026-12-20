@@ -10,6 +10,7 @@
   import { onMount, tick, untrack } from 'svelte';
   import type { Item } from '../types';
   import { sortByTime, sourceOf } from '../views';
+  import { isUnknownType, promptType, typeChip, typeCounts } from '../search';
   import { byChains, byDate, byDateConversation, byVideos, LIB_VIEWS, toLibView, type ChainSort, type LibView, type Section } from '../libraryViews';
   import ChainRow from '../components/ChainRow.svelte';
 
@@ -42,10 +43,20 @@
     const src = app.source, b = base;
     return src === 'all' ? b : b.filter((i) => sourceOf(i) === src);
   });
-  const filtered = $derived.by(() => {
+  const byKind = $derived.by(() => {
     const k = app.kind, b = bySource;
     return k === 'all' ? b : b.filter((i) => i.kind === k);
   });
+  // Prompt type (text-to-image, image edit, text-to-video, image-to-video …): applies to every view.
+  const typeSel = $derived(app.settings.typeFilter ?? []);
+  const types = $derived(typeCounts(byKind, (l) => l.ref));
+  const filtered = $derived.by(() => {
+    const sel = typeSel, b = byKind;
+    return sel.length ? b.filter((l) => sel.includes(promptType(l.ref))) : b;
+  });
+  function toggleType(t: string) {
+    app.settings.typeFilter = typeSel.includes(t) ? typeSel.filter((x) => x !== t) : [...typeSel, t];
+  }
   const collected = $derived.by(() => {
     const vis = app.visible;
     return app.scan(() => vis.reduce((n, i) => n + (i.colls.length ? 1 : 0), 0), 'coll');
@@ -104,7 +115,7 @@
   // Render progressively so large libraries stay smooth on a phone.
   const STEP = 60;
   // Coming back to the library (e.g. from another tab) restores where you were.
-  const filterKey = $derived([view, newest, chainSort, app.source, app.kind, app.favOnly, hideCollected, showRej].join('|'));
+  const filterKey = $derived([view, newest, chainSort, app.source, app.kind, app.favOnly, hideCollected, showRej, typeSel.join(',')].join('|'));
   const restore = untrack(() => (app.libScroll.key === filterKey && app.libScroll.limit > 0 ? { ...app.libScroll } : null));
   let limit = $state(restore?.limit ?? STEP);
   let scroller = $state<HTMLDivElement>();
@@ -400,6 +411,23 @@
       <Chip label="Rejected · {num(app.rejectedCount)}" on={showRej} onclick={() => (app.settings.showRejected = !showRej)} />
     {/if}
   </div>
+  {#if types.length > 1 || typeSel.length}
+    <!-- prompt type -->
+    <div class="no-scrollbar flex flex-none items-center gap-1.5 overflow-x-auto px-3 pb-2 lg:px-6" role="group" aria-label="Prompt type">
+      {#each types as [t, n] (t)}
+        <Chip label="{typeChip(t)} · {num(n)}" on={typeSel.includes(t)} onclick={() => toggleType(t)} />
+      {/each}
+      {#each typeSel.filter((t) => !types.some(([x]) => x === t)) as t (t)}
+        <Chip label="{typeChip(t)} · 0" on={true} onclick={() => toggleType(t)} />
+      {/each}
+    </div>
+    {#if typeSel.some(isUnknownType)}
+      <div class="px-4 pb-2 text-[11.5px] leading-snug text-dim lg:px-7">
+        The export doesn't say how these were made. Live sync fetches it –
+        <button type="button" onclick={() => app.tab('sync')} class="border-0 bg-transparent p-0 text-[11.5px] font-semibold text-primary hover:text-link-hover">Import › Fetch details</button>
+      </div>
+    {/if}
+  {/if}
 
   <div bind:this={scroller} onscroll={onScroll} onwheel={onWheel} class="min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(120px+env(safe-area-inset-bottom))] lg:px-6 lg:pb-12">
     {#if app.items.length === 0}

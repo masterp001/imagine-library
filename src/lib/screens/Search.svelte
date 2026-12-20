@@ -4,12 +4,12 @@
   import Icon from '../components/Icon.svelte';
   import Media from '../components/Media.svelte';
   import { dayLabel, num } from '../format';
-  import { find, groupHits, isUnknownType, parseQuery, promptType, sortHits, toResult, type Hit, type Seg } from '../search';
+  import { find, groupHits, isUnknownType, parseQuery, promptType, sortHits, toResult, typeChip, typeCounts, type Hit, type Seg } from '../search';
   import type { Scope, SearchSort } from '../types';
 
   const SCOPES: [Scope, string][] = [['all', 'All fields'], ['prompt', 'Prompt'], ['notes', 'Notes'], ['meta', 'Metadata']];
   const SUGGEST = ['mode:fun', 'kind:video', 'note:', 'ratio:9:16'];
-  const SORTS: [SearchSort, string][] = [['newest', 'Newest'], ['oldest', 'Oldest'], ['type', 'Prompt type']];
+  const SORTS: [SearchSort, string][] = [['newest', 'Newest'], ['oldest', 'Oldest']];
 
   // Debounce the query a little so typing stays smooth on large libraries.
   let dq = $state(app.q);
@@ -21,10 +21,17 @@
 
   const pq = $derived(parseQuery(dq, app.scope));
   // Plain-string index (built once, kept until texts / collections change); matching is one quick pass.
-  const found = $derived(pq.q ? find(app.searchIndex, pq) : []);
+  const all = $derived(pq.q ? find(app.searchIndex, pq) : []);
+  // ---- filter by prompt type (text-to-image, image edit …) ----
+  const types = $derived(typeCounts(all, (h) => h.e.item));
+  const typeSel = $derived(app.settings.searchTypes ?? []);
+  const found = $derived(typeSel.length ? all.filter((h) => typeSel.includes(promptType(h.e.item))) : all);
+  function toggleType(t: string) {
+    app.settings.searchTypes = typeSel.includes(t) ? typeSel.filter((x) => x !== t) : [...typeSel, t];
+  }
 
   // ---- order and grouping ----
-  const sort = $derived<SearchSort>(app.settings.searchSort ?? 'newest');
+  const sort = $derived<SearchSort>(app.settings.searchSort === 'oldest' ? 'oldest' : 'newest');
   const grouped = $derived(!!app.settings.searchGroup);
   const hits = $derived(sortHits(found, sort));
   const groups = $derived(grouped ? groupHits(found, sort) : []);
@@ -32,24 +39,9 @@
   const order = $derived(grouped ? groups.flatMap((g) => g.hits) : hits);
   let open_ = $state<string[]>([]); // expanded groups
 
-  /** Rows (single results or prompt groups), with a type heading where the type changes. */
-  type Row = { kind: 'head'; key: string; label: string; count: number } | { kind: 'hit'; key: string; hit: Hit } | { kind: 'group'; key: string; g: (typeof groups)[number] };
-  const rows = $derived.by<Row[]>(() => {
-    const out: Row[] = [];
-    const units: Row[] = grouped ? groups.map((g) => ({ kind: 'group', key: 'g' + g.key, g })) : hits.map((h) => ({ kind: 'hit', key: h.e.item.id, hit: h }));
-    if (sort !== 'type') return units;
-    const typeOf = (r: Row) => (r.kind === 'group' ? r.g.types[0] : r.kind === 'hit' ? promptType(r.hit.e.item) : '');
-    const counts = new Map<string, number>();
-    for (const r of units) counts.set(typeOf(r), (counts.get(typeOf(r)) ?? 0) + 1);
-    let last = '';
-    for (const r of units) {
-      const t = typeOf(r);
-      if (t !== last) out.push({ kind: 'head', key: 'h' + t, label: t, count: counts.get(t) ?? 0 });
-      last = t;
-      out.push(r);
-    }
-    return out;
-  });
+  /** Rows: single results or prompt groups. */
+  type Row = { kind: 'hit'; key: string; hit: Hit } | { kind: 'group'; key: string; g: (typeof groups)[number] };
+  const rows = $derived<Row[]>(grouped ? groups.map((g) => ({ kind: 'group', key: 'g' + g.key, g })) : hits.map((h) => ({ kind: 'hit', key: h.e.item.id, hit: h })));
 
   // Rows render in steps; highlighting is computed only for those.
   const STEP = 60;
@@ -175,6 +167,22 @@
       </div>
       <Chip label="Group by prompt" on={grouped} onclick={() => (app.settings.searchGroup = !grouped)} />
     </div>
+    {#if types.length > 1 || typeSel.length}
+      <div class="no-scrollbar flex flex-none items-center gap-1.5 overflow-x-auto px-4 pb-2 lg:px-7" role="group" aria-label="Prompt type">
+        {#each types as [t, n] (t)}
+          <Chip label="{typeChip(t)} · {num(n)}" on={typeSel.includes(t)} onclick={() => toggleType(t)} />
+        {/each}
+        {#each typeSel.filter((t) => !types.some(([x]) => x === t)) as t (t)}
+          <Chip label="{typeChip(t)} · 0" on={true} onclick={() => toggleType(t)} />
+        {/each}
+      </div>
+      {#if typeSel.some(isUnknownType)}
+        <div class="px-4 pb-2 text-[11.5px] leading-snug text-dim lg:px-7">
+          The export doesn't say how these were made. Live sync fetches it –
+          <button type="button" onclick={() => app.tab('sync')} class="border-0 bg-transparent p-0 text-[11.5px] font-semibold text-primary hover:text-link-hover">Import › Fetch details</button>
+        </div>
+      {/if}
+    {/if}
   {/if}
 
   <div class="min-h-0 flex-1 overflow-y-auto pb-[calc(110px+env(safe-area-inset-bottom))] lg:pb-12">
@@ -183,18 +191,7 @@
         {num(hits.length)} result{hits.length === 1 ? '' : 's'}{grouped ? ` · ${num(groups.length)} prompt${groups.length === 1 ? '' : 's'}` : ''} for “{pq.q}”{pq.field ? ' in ' + pq.field : ''}
       </div>
       {#each visible as r (r.key)}
-        {#if r.kind === 'head'}
-          <div class="flex items-baseline gap-2 px-4 pt-5 pb-2 lg:px-7">
-            <span class="section-label">{r.label}</span>
-            <span class="text-[11.5px] text-dim tnum">{num(r.count)}</span>
-          </div>
-          {#if isUnknownType(r.label)}
-            <div class="-mt-1 px-4 pb-2 text-[11.5px] leading-snug text-dim lg:px-7">
-              The export doesn't say how these were made. Live sync fetches it –
-              <button type="button" onclick={() => app.tab('sync')} class="border-0 bg-transparent p-0 text-[11.5px] font-semibold text-primary hover:text-link-hover">Import › Fetch details</button>
-            </div>
-          {/if}
-        {:else if r.kind === 'hit'}
+        {#if r.kind === 'hit'}
           {@const res = results.get(r.key)}
           {#if res}
             <button type="button" onclick={() => open(res.item.id)} class="flex w-full gap-3.5 border-0 border-b border-row-border bg-transparent px-4 py-3 text-left transition-colors hover:bg-surface-3 lg:px-7">
@@ -210,7 +207,7 @@
                   <div class="truncate text-[12px] leading-[1.4] text-on-variant"><span class="text-outline">Note: </span>{@render hl(res.noteSegs)}</div>
                 {/if}
                 <div class="flex min-w-0 items-center gap-2">
-                  {#if sort !== 'type'}<span class="flex-none rounded-full border border-chip-border bg-surface-2 px-2 py-px text-[10.5px] font-semibold text-on-variant">{promptType(res.item)}</span>{/if}
+                  <span class="flex-none rounded-full border border-chip-border bg-surface-2 px-2 py-px text-[10.5px] font-semibold text-on-variant">{typeChip(promptType(res.item))}</span>
                   <span class="truncate text-[11.5px] text-dim">{@render hl(res.metaSegs)}</span>
                 </div>
               </div>

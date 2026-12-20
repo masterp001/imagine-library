@@ -184,23 +184,14 @@ export function sortHits(hits: Hit[], sort: SearchSort): Hit[] {
   const out = hits.slice();
   const t = (h: Hit) => h.e.item.createdAt;
   if (sort === 'oldest') out.sort((a, b) => t(a) - t(b));
-  else if (sort === 'type') {
-    // type and rank once per hit, not per comparison
-    const ty = new Map<Hit, string>(), rank = new Map<Hit, number>();
-    for (const h of out) {
-      const x = promptType(h.e.item);
-      ty.set(h, x);
-      rank.set(h, typeRank(x));
-    }
-    out.sort((a, b) => rank.get(a)! - rank.get(b)! || (ty.get(a)! < ty.get(b)! ? -1 : ty.get(a)! > ty.get(b)! ? 1 : 0) || t(b) - t(a));
-  } else out.sort((a, b) => t(b) - t(a));
+  else out.sort((a, b) => t(b) - t(a));
   return out;
 }
 
 /** Results with the same prompt as one group; groups ordered like `sortHits`. */
 export function groupHits(hits: Hit[], sort: SearchSort): HitGroup[] {
   const map = new Map<string, HitGroup>();
-  for (const h of sortHits(hits, sort === 'type' ? 'newest' : sort)) {
+  for (const h of sortHits(hits, sort)) {
     const key = promptKey(h.e.prompt) || '\u0000' + h.e.item.id; // no prompt: not grouped together
     let g = map.get(key);
     if (!g) map.set(key, (g = { key, hits: [], newest: 0, oldest: Infinity, types: [] }));
@@ -219,7 +210,18 @@ export function groupHits(hits: Hit[], sort: SearchSort): HitGroup[] {
     g.types = [...n.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
   }
   if (sort === 'oldest') groups.sort((a, b) => a.oldest - b.oldest);
-  else if (sort === 'type') groups.sort((a, b) => typeRank(a.types[0]) - typeRank(b.types[0]) || a.types[0].localeCompare(b.types[0]) || b.newest - a.newest);
   else groups.sort((a, b) => b.newest - a.newest);
   return groups;
 }
+
+/** Prompt types present in `items`, in Grok's order, with counts (for filter chips). */
+export function typeCounts<T>(items: T[], item: (x: T) => Item): [string, number][] {
+  const n = new Map<string, number>();
+  for (const x of items) {
+    const t = promptType(item(x));
+    n.set(t, (n.get(t) ?? 0) + 1);
+  }
+  return [...n.entries()].sort((a, b) => typeRank(a[0]) - typeRank(b[0]) || a[0].localeCompare(b[0]));
+}
+/** Short chip label for a type ("Image · type not fetched yet" → "Image · unknown"). */
+export const typeChip = (t: string) => (isUnknownType(t) ? t.replace('type not fetched yet', 'unknown type') : t);
