@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app, type Lite } from '../app.svelte';
   import Chip from '../components/Chip.svelte';
+  import CopyPrompt from '../components/CopyPrompt.svelte';
   import Icon from '../components/Icon.svelte';
   import IconButton from '../components/IconButton.svelte';
   import StackTile from '../components/StackTile.svelte';
@@ -531,6 +532,7 @@
                 </span>
               {/if}
             </div>
+            {#if !app.selecting}<CopyPrompt text={sec.prompt} size={32} />{/if}
             {#if !app.selecting && sec.groupable}
               <button
                 type="button"

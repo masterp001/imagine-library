@@ -12,6 +12,9 @@ import com.getcapacitor.BridgeWebViewClient;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Leave the launch theme before anything touches the window: EdgeToEdge creates the decor
+        // view, and with the launch theme that would include a native title bar above the web app.
+        setTheme(R.style.AppTheme_NoActionBar);
         // Draw behind the system bars; the web app pads itself with env(safe-area-inset-*).
         EdgeToEdge.enable(this);
         registerPlugin(GrokSessionPlugin.class);

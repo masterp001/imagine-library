@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { app } from '../app.svelte';
+  import CopyPrompt from './CopyPrompt.svelte';
   import Icon from './Icon.svelte';
   import IconButton from './IconButton.svelte';
   import Media from './Media.svelte';
@@ -156,23 +157,29 @@
               </button>
             </div>
 
+            <div class="relative flex">
             <textarea
               value={sc.prompt}
               oninput={(e) => app.updateScene(film.id, sc.id, { prompt: (e.currentTarget as HTMLTextAreaElement).value })}
               rows="2"
               placeholder="Video prompt – motion, camera, mood…"
-              class="w-full resize-y rounded-2xl border border-outline-variant bg-surface-2 px-3.5 py-2.5 text-sm leading-normal text-on-surface outline-none select-text placeholder:text-outline focus:border-outline"
+              class="w-full resize-y rounded-2xl border border-outline-variant bg-surface-2 py-2.5 pr-11 pl-3.5 text-sm leading-normal text-on-surface outline-none select-text placeholder:text-outline focus:border-outline"
             ></textarea>
+            <CopyPrompt text={sc.prompt} class="absolute top-1 right-1" />
+            </div>
             {#if start && start.kind === 'image' && imagePrompt(start)}
+              <div class="-mt-1 flex items-center gap-1 pr-1">
               <button
                 type="button"
                 onclick={() => app.updateScene(film.id, sc.id, { prompt: sc.prompt ? sc.prompt : imagePrompt(start) })}
-                class="-mt-1 line-clamp-2 border-0 bg-transparent p-0 px-1 text-left text-[12px] leading-snug text-outline"
+                class="line-clamp-2 min-w-0 flex-1 border-0 bg-transparent p-0 px-1 text-left text-[12px] leading-snug text-outline"
                 title="Image prompt – tap to use it as the video prompt"
                 aria-label="Use the image prompt"
               >
                 Image: {imagePrompt(start)}
               </button>
+              <CopyPrompt text={imagePrompt(start)} label="Copy image prompt" />
+              </div>
             {/if}
 
             <div class="flex flex-wrap gap-2">

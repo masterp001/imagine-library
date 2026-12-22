@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app, type Lite } from '../app.svelte';
   import ChainRow from '../components/ChainRow.svelte';
+  import CopyPrompt from '../components/CopyPrompt.svelte';
   import Icon from '../components/Icon.svelte';
   import Media from '../components/Media.svelte';
   import { ago, EMPTY_STRIPE, num } from '../format';
@@ -153,18 +154,21 @@
           {@render head('Scenes without a clip', `${openScenes.length} in your storyboards`)}
           <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
             {#each openScenes.slice(0, 8) as s (s.sc.id)}
-              <button type="button" onclick={() => openProject(s.p.id, 'story')} class="panel flex flex-col gap-2.5 p-1.5 pb-3 text-left text-on-surface hover:bg-surface-3">
+              <div class="relative flex">
+              <button type="button" onclick={() => openProject(s.p.id, 'story')} class="panel flex min-w-0 flex-1 flex-col items-stretch gap-2.5 p-1.5 pb-3 text-left text-on-surface hover:bg-surface-3">
                 <div class="relative aspect-video overflow-hidden rounded-xl" style:background={EMPTY_STRIPE}>
                   {#if s.start}<Media item={s.start} radius={12} />{/if}
                   {#if s.ready}
                     <span class="absolute right-1.5 bottom-1.5 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-on-primary">{s.ready} clip{s.ready === 1 ? '' : 's'} ready</span>
                   {/if}
                 </div>
-                <span class="flex flex-col px-1">
+                <span class="flex flex-col pl-1 {s.sc.prompt.trim() ? 'pr-9' : 'pr-1'}">
                   <span class="truncate text-[13.5px] font-semibold tracking-[-0.015em]">Scene {s.n + 1} · {s.p.name}</span>
                   <span class="truncate text-[11.5px] text-dim">{s.sc.prompt || (s.start ? 'No video prompt yet' : 'No start frame yet')}</span>
                 </span>
               </button>
+              <CopyPrompt text={s.sc.prompt} class="absolute right-1.5 bottom-2.5" />
+              </div>
             {/each}
           </div>
         </section>
@@ -176,9 +180,12 @@
           {@render head('Chains that grew last', '', { label: 'All chains', run: () => ((app.settings.view = 'chains'), (app.settings.chainSort = 'recent'), app.tab('library')) })}
           {#each growing as g (g.key)}
             <div class="flex flex-col gap-1.5">
-              <div class="flex flex-col px-1">
-                <span class="line-clamp-1 text-[13.5px] font-semibold tracking-[-0.015em]">{g.title}</span>
-                <span class="text-[11.5px] text-dim">{g.sub}</span>
+              <div class="flex items-center gap-2 pl-1">
+                <div class="flex min-w-0 flex-1 flex-col">
+                  <span class="line-clamp-1 text-[13.5px] font-semibold tracking-[-0.015em]">{g.title}</span>
+                  <span class="text-[11.5px] text-dim">{g.sub}</span>
+                </div>
+                <CopyPrompt text={g.prompt} />
               </div>
               <ChainRow items={g.live} size={110} seq={() => g.live.map((i) => i.id)} />
             </div>
@@ -192,7 +199,7 @@
         {#if projects.length}
           <div class="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4">
             {#each projects as p (p.c.id)}
-              <button type="button" onclick={() => openProject(p.c.id)} class="flex w-[150px] flex-none flex-col gap-2 border-0 bg-transparent p-0 text-left text-on-surface">
+              <button type="button" onclick={() => openProject(p.c.id)} class="flex w-[150px] flex-none flex-col items-stretch gap-2 border-0 bg-transparent p-0 text-left text-on-surface">
                 <div class="relative aspect-square overflow-hidden rounded-[14px]" style:background={EMPTY_STRIPE}>
                   {#if p.cover}<Media item={p.cover} radius={16} />{/if}
                   {#if p.c.scenes?.length}
