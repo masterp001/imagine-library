@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Same as --color-void in src/app.css -->
+    <!-- Same as color-void in src/app.css -->
     <color name="app_background">#1a1c20</color>
 </resources>
