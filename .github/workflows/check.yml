@@ -1,0 +1,42 @@
+name: header check
+on: { push: { branches: ['tmp/header-check'] } }
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          npm ci && npm run build && npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk /tmp/new.apk
+          M=app/src/main
+          git fetch --depth 1 origin main
+          git checkout FETCH_HEAD -- $M/java/dev/peter/imaginelibrary/MainActivity.java $M/res/values/styles.xml
+          ./gradlew assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk /tmp/old.apk
+        env: { ELECTRON_SKIP_BINARY_DOWNLOAD: "1" }
+      - run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          IMG="system-images;android-35;google_apis;x86_64"
+          sdkmanager "$IMG" emulator platform-tools >/dev/null
+          export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME out
+          echo no | avdmanager create avd -n t -k "$IMG" -d pixel_6
+          emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 >emu.log 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 25
+          for v in old new; do
+            adb install -r /tmp/$v.apk
+            adb shell am force-stop dev.peter.imaginelibrary
+            adb shell am start -W -n dev.peter.imaginelibrary/.MainActivity
+            sleep 25
+            adb exec-out screencap -p > out/$v.png
+            adb shell uiautomator dump /sdcard/u.xml && adb pull /sdcard/u.xml out/$v.xml || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: "out/*" }
