@@ -214,7 +214,6 @@
     if (offline.settings.auto) offline.start();
   }
 
-  const toastBottom = $derived(selectBar ? 100 : app.wide || ['detail', 'collection', 'review'].includes(app.screen) ? 28 : 116);
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -418,8 +417,7 @@
   {#if app.toast}
     <div
       role="status"
-      class="absolute right-4 left-4 z-20 rounded-[14px] border border-chip-border bg-surface-4 px-4 py-3.5 text-[13px] text-on-surface lg:left-auto lg:w-[400px] [animation:toast-in_160ms_ease-out]"
-      style:bottom="calc({toastBottom}px + env(safe-area-inset-bottom))"
+      class="pointer-events-none absolute top-[calc(env(safe-area-inset-top)+12px)] right-4 left-4 z-20 rounded-[14px] border border-chip-border bg-surface-4 px-4 py-3.5 text-[13px] text-on-surface lg:left-auto lg:w-[400px] [animation:toast-in_160ms_ease-out]"
     >
       {app.toast}
     </div>
