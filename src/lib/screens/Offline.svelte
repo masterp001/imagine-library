@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app } from '../app.svelte';
+  import CopyPrompt from '../components/CopyPrompt.svelte';
   import Icon from '../components/Icon.svelte';
   import Media from '../components/Media.svelte';
   import Toggle from '../components/Toggle.svelte';
@@ -102,6 +103,7 @@
               </div>
             </div>
             <span class="flex-none font-mono text-[11px] text-outline">{p.got ? fmtBytes(p.got) : '…'}</span>
+            <CopyPrompt text={it.prompt} />
           </div>
         {/if}
       {/each}
@@ -337,13 +339,16 @@
         <div class="flex flex-col panel py-1.5">
           {#each errs as [id, msg] (id)}
             {@const it = app.byId.get(id)}
-            <button type="button" onclick={() => app.nav('detail', { cur: id, seq: errs.map(([e]) => e) })} class="flex items-start gap-3 border-0 bg-transparent px-4 py-2 text-left text-on-surface">
+            <div class="flex items-center pr-2">
+            <button type="button" onclick={() => app.nav('detail', { cur: id, seq: errs.map(([e]) => e) })} class="flex min-w-0 flex-1 items-start gap-3 border-0 bg-transparent px-4 py-2 text-left text-on-surface">
               <span class="mt-0.5 flex-none text-fav"><Icon name="error" size={18} /></span>
               <span class="flex min-w-0 flex-col gap-0.5">
                 <span class="truncate text-sm">{it?.prompt || id}</span>
                 <span class="text-xs text-outline">{msg}</span>
               </span>
             </button>
+            <CopyPrompt text={it?.prompt} />
+            </div>
           {/each}
         </div>
       </div>

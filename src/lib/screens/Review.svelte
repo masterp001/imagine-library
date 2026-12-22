@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { app } from '../app.svelte';
+  import CopyPrompt from '../components/CopyPrompt.svelte';
   import Icon from '../components/Icon.svelte';
   import IconButton from '../components/IconButton.svelte';
   import Media from '../components/Media.svelte';
@@ -84,9 +85,12 @@
   {#if at < queue.length}
     <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
       <div class="mx-auto flex max-w-[1100px] flex-col gap-3">
-        <div class="flex flex-col gap-1 px-1">
+        <div class="flex items-start gap-2 pl-1">
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
           <span class="line-clamp-3 text-[15px] leading-snug text-on-surface">{prompt || 'No prompt'}</span>
           <span class="text-[12px] text-outline">{group.length} results · {group[0] ? dateTime(group[0].createdAt) : ''} · tap to keep</span>
+        </div>
+        <CopyPrompt text={prompt} class="-mt-1.5" />
         </div>
         <div class="grid gap-2" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">
           {#each group as it, n (it.id)}

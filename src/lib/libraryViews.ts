@@ -38,6 +38,8 @@ export interface Section {
   /** 1 = main heading (day, chain, video), 2 = sub heading (conversation inside a day). */
   level: 1 | 2;
   title: string;
+  /** Full prompt when the (clipped) title shows one – for the copy button. */
+  prompt?: string;
   sub: string;
   /** Items in display order (plain copies; `.ref` is the live item). Empty for a pure heading. */
   items: Item[];
@@ -124,6 +126,7 @@ export function byDateConversation(items: Item[], newest: boolean): Section[] {
         key: `dc:${d.key}:${conv}`,
         level: 2,
         title: clip(named || prompt || 'Untitled conversation'),
+        prompt: named ? undefined : prompt,
         sub: `${countLine(list)} · ${time.format(Math.min(first, last))}${first !== last ? '–' + time.format(Math.max(first, last)) : ''}`,
         items: list,
         layout: 'grid',
@@ -163,6 +166,7 @@ export function byChains(items: Item[], context: Item[], sort: ChainSort): Secti
       key: 'ch:' + c.items[0].id,
       level: 1,
       title: clip(root.prompt.trim() || 'Untitled chain'),
+      prompt: root.prompt,
       sub: [plural(c.items.length, 'step'), v ? plural(v, 'video') : '', `updated ${ago(c.updated)}`, c.missing ? `${n(c.missing)} source${c.missing === 1 ? '' : 's'} not in library` : '']
         .filter(Boolean)
         .join(' · '),
@@ -216,6 +220,7 @@ export function byVideos(items: Item[], context: Item[], newest: boolean): Secti
       key: 'v:' + v.id,
       level: 1,
       title: clip(v.prompt.trim() || 'Video'),
+      prompt: v.prompt,
       sub: [
         `${dayLabel(v.createdAt)} ${time.format(v.createdAt)}`,
         v.dur ?? '',

@@ -37,6 +37,13 @@ jobs:
             adb exec-out screencap -p > out/$v.png
             adb shell uiautomator dump /sdcard/u.xml && adb pull /sdcard/u.xml out/$v.xml || true
           done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots, path: "out/*" }
+      - run: |
+          python3 -m pip install -q pillow --break-system-packages || pip install pillow
+          python3 - <<'P'
+          from PIL import Image
+          import base64,io
+          for v in ('old','new'):
+              i=Image.open(f'out/{v}.png').convert('RGB');print(v,i.size,[(y,i.getpixel((i.width-60,y))) for y in range(5,400,30)])
+              i.thumbnail((400,900));b=io.BytesIO();i.save(b,'JPEG',quality=70);t=base64.b64encode(b.getvalue()).decode()
+              for k in range(0,len(t),3000):print(f'IMG:{v}:'+t[k:k+3000])
+          P

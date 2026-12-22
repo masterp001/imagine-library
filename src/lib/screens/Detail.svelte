@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app } from '../app.svelte';
+  import CopyPrompt from '../components/CopyPrompt.svelte';
   import Icon from '../components/Icon.svelte';
   import IconButton from '../components/IconButton.svelte';
   import Media from '../components/Media.svelte';
@@ -247,7 +248,10 @@
             <span class="text-[13px] text-outline">{dateTime(it.createdAt)}</span>
           </div>
           {#if it.prompt.trim()}
-            <div class="text-[19px] leading-[1.45] font-normal text-pretty select-text">{it.prompt}</div>
+            <div class="flex items-start gap-2">
+              <div class="min-w-0 flex-1 text-[19px] leading-[1.45] font-normal text-pretty select-text">{it.prompt}</div>
+              <CopyPrompt text={it.prompt} size={40} class="-mt-1.5 -mr-2" />
+            </div>
           {:else if promptInfo.from}
             {@const src = promptInfo.from}
             <div class="flex flex-col gap-1.5">
@@ -255,7 +259,10 @@
                 <Icon name="subdirectory_arrow_right" size={16} />
                 <span>No own prompt · from the source {src.kind === 'video' ? 'video' : 'image'}</span>
               </button>
-              <div class="text-[19px] leading-[1.45] font-normal text-pretty text-on-variant select-text">{promptInfo.text}</div>
+              <div class="flex items-start gap-2">
+                <div class="min-w-0 flex-1 text-[19px] leading-[1.45] font-normal text-pretty text-on-variant select-text">{promptInfo.text}</div>
+                <CopyPrompt text={promptInfo.text} size={40} class="-mt-1.5 -mr-2" />
+              </div>
             </div>
           {:else}
             <div class="flex flex-col gap-1">
@@ -277,7 +284,8 @@
               <Icon name={showDiff ? 'expand_more' : 'chevron_right'} size={16} />
             </button>
             {#if showDiff}
-              <div class="panel px-3.5 py-2.5 text-[14px] leading-[1.5] text-on-variant select-text">
+              <div class="panel flex items-start gap-2 py-2.5 pr-1.5 pl-3.5">
+                <div class="min-w-0 flex-1 text-[14px] leading-[1.5] text-on-variant select-text">
                 {#if d.similar >= 0.3}
                   {#each d.parts as part, n (n)}
                     {#if part.t === 'add'}<span class="rounded bg-surface-4 px-0.5 text-on-surface">{part.s}</span>{:else if part.t === 'del'}<span class="text-outline line-through">{part.s}</span>{:else}<span>{part.s}</span>{/if}{' '}
@@ -285,6 +293,8 @@
                 {:else}
                   <button type="button" onclick={() => setCur(prevStep.src.id)} class="border-0 bg-transparent p-0 text-left text-on-variant">{prevStep.text}</button>
                 {/if}
+                </div>
+                <CopyPrompt text={prevStep.text} label="Copy the prompt of the step before" class="-mt-1.5" />
               </div>
             {/if}
           </div>

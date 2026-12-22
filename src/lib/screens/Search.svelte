@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import Chip from '../components/Chip.svelte';
+  import CopyPrompt from '../components/CopyPrompt.svelte';
   import Icon from '../components/Icon.svelte';
   import Media from '../components/Media.svelte';
   import { dayLabel, num } from '../format';
@@ -194,7 +195,8 @@
         {#if r.kind === 'hit'}
           {@const res = results.get(r.key)}
           {#if res}
-            <button type="button" onclick={() => open(res.item.id)} class="flex w-full gap-3.5 border-0 border-b border-row-border bg-transparent px-4 py-3 text-left transition-colors hover:bg-surface-3 lg:px-7">
+            <div class="flex items-center border-b border-row-border pr-2 transition-colors hover:bg-surface-3 lg:pr-5">
+            <button type="button" onclick={() => open(res.item.id)} class="flex min-w-0 flex-1 gap-3.5 border-0 bg-transparent py-3 pr-2 pl-4 text-left lg:pl-7">
               <div class="relative h-16 w-16 flex-none overflow-hidden rounded-[14px]">
                 <Media item={res.item} radius={14} />
                 {#if res.item.kind === 'video'}
@@ -212,6 +214,8 @@
                 </div>
               </div>
             </button>
+            <CopyPrompt text={app.promptOf(res.item).text} />
+            </div>
           {/if}
         {:else}
           {@const res = results.get(r.key)}
@@ -219,7 +223,8 @@
           {@const exp = open_.includes(g.key)}
           {#if res}
             <div class="flex flex-col gap-2.5 border-b border-row-border px-4 py-3.5 lg:px-7">
-              <button type="button" onclick={() => toggleGroup(g.key)} aria-expanded={exp} class="flex w-full items-start gap-3 border-0 bg-transparent p-0 text-left">
+              <div class="flex items-start gap-1">
+              <button type="button" onclick={() => toggleGroup(g.key)} aria-expanded={exp} class="flex min-w-0 flex-1 items-start gap-3 border-0 bg-transparent p-0 text-left">
                 <div class="flex min-w-0 flex-1 flex-col gap-1">
                   <div class="text-[13.5px] leading-[1.45] text-on-surface {exp ? '' : 'clamp-2'}">{@render hl(res.segs)}</div>
                   <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-dim tnum">
@@ -232,6 +237,8 @@
                   <span class="mt-0.5 flex-none text-outline transition-transform duration-150" style:transform={exp ? 'rotate(180deg)' : 'none'}><Icon name="expand_more" size={20} /></span>
                 {/if}
               </button>
+              <CopyPrompt text={app.promptOf(res.item).text} class="-mt-2 -mr-2" />
+              </div>
               <div class="flex gap-1.5 {exp ? 'flex-wrap' : 'no-scrollbar overflow-x-auto'}">
                 {#each exp ? g.hits.slice(0, 120) : g.hits.slice(0, 8) as h (h.e.item.id)}
                   <button type="button" onclick={() => open(h.e.item.id)} class="relative h-[72px] flex-none overflow-hidden rounded-[12px] border-0 bg-surface-2 p-0" style:width="{Math.round(72 * Math.min(1.8, Math.max(0.56, h.e.item.w / h.e.item.h)))}px" aria-label="Open {h.e.item.kind}">
